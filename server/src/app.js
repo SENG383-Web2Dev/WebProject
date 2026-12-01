@@ -9,6 +9,7 @@ import observationsRouter from './routes/observations.js';
 import tasksRouter from './routes/tasks.js';
 import statsRouter from './routes/stats.js';
 import aiSummariesRouter from './routes/aiSummaries.js';
+import documentsRouter from './routes/documents.js';
 import { requireAuth } from './middleware/auth.js';
 import { requireChildAccess } from './middleware/childAccess.js';
 
@@ -60,6 +61,9 @@ app.use('/api', statsRouter);
 
 // M8 Role-based AI summary (WEB-62)
 app.use('/api', aiSummariesRouter);
+
+// M6 Documents (WEB-55)
+app.use('/api', documentsRouter);
 
 // Protected API fallback for unmatched routes
 app.use('/api', (req, res) => {
