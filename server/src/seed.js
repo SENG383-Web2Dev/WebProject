@@ -82,10 +82,27 @@ export const SAMPLE_TASKS = [
   },
 ];
 
+// Synthetic M5 observations in the same week (16-22 Nov 2026), so the AI summary of that week
+// has observations as well as tasks (FR-M5-01, FR-M8-03)
+export const SAMPLE_OBSERVATIONS = [
+  {
+    childName: 'Deniz Demir',
+    authorEmail: 'mehmet.kaya@example.com',
+    observedOn: '2026-11-17',
+    body: 'Deniz finished the animal puzzle without help and named every animal. Deniz then asked a classmate to do the next puzzle together.',
+  },
+  {
+    childName: 'Deniz Demir',
+    authorEmail: 'zeynep.arslan@example.com',
+    observedOn: '2026-11-19',
+    body: 'In a short card game Deniz waited for a turn twice; the third time waiting was harder. After a short break Deniz joined the game again.',
+  },
+];
+
 /**
- * Populate synthetic seed users, child profiles, initial specialist links, and sample tasks (idempotent).
+ * Populate synthetic seed users, child profiles, initial specialist links, sample tasks and observations (idempotent).
  * @param {import('node:sqlite').DatabaseSync} db
- * @returns {Promise<{ tasksInserted: number, usersInserted: number, childrenInserted: number, linksInserted: number }>}
+ * @returns {Promise<{ tasksInserted: number, usersInserted: number, childrenInserted: number, linksInserted: number, observationsInserted: number }>}
  */
 export async function seedDatabase(db) {
   let usersInserted = 0;
@@ -173,7 +190,26 @@ export async function seedDatabase(db) {
     }
   }
 
-  return { tasksInserted, usersInserted, childrenInserted, linksInserted };
+  // Observations need the child and a linked specialist as author
+  let observationsInserted = 0;
+  const { count: observationCount } = db.prepare('SELECT COUNT(*) AS count FROM observations').get();
+  if (observationCount === 0) {
+    const findChildByName = db.prepare('SELECT id FROM children WHERE name = ?');
+    const insertObservation = db.prepare(
+      'INSERT INTO observations (child_id, author_id, body, observed_on) VALUES (?, ?, ?, ?)'
+    );
+
+    for (const observation of SAMPLE_OBSERVATIONS) {
+      const childRow = findChildByName.get(observation.childName);
+      const author = findUser.get(observation.authorEmail.trim().toLowerCase());
+      if (childRow && author) {
+        insertObservation.run(childRow.id, author.id, observation.body, observation.observedOn);
+        observationsInserted += 1;
+      }
+    }
+  }
+
+  return { tasksInserted, usersInserted, childrenInserted, linksInserted, observationsInserted };
 }
 
 const isDirectRun =
@@ -182,7 +218,8 @@ const isDirectRun =
 if (isDirectRun) {
   const db = openDatabase();
   try {
-    const { tasksInserted, usersInserted, childrenInserted, linksInserted } = await seedDatabase(db);
+    const { tasksInserted, usersInserted, childrenInserted, linksInserted, observationsInserted } =
+      await seedDatabase(db);
     console.log(
       tasksInserted > 0
         ? `Seeded ${tasksInserted} sample tasks.`
@@ -202,6 +239,11 @@ if (isDirectRun) {
       linksInserted > 0
         ? `Seeded ${linksInserted} specialist links.`
         : 'Specialist links already populated, skipping links seed.'
+    );
+    console.log(
+      observationsInserted > 0
+        ? `Seeded ${observationsInserted} sample observations.`
+        : 'Observations table already populated, skipping observations seed.'
     );
   } finally {
     db.close();
