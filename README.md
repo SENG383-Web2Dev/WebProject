@@ -60,7 +60,7 @@ npm run dev
 ```
 
 - The backend API runs on `http://localhost:5000`.
-- `npm run seed` creates `./data/app.db` and adds the synthetic users, the sample child, specialist links and sample tasks (skips automatically if data already exists). The seed accounts are listed in [`server/README.md`](server/README.md); all use the password `password123`.
+- `npm run seed` creates `./data/app.db` and adds the synthetic users, the sample child, specialist links, sample tasks and sample observations (skips automatically if data already exists). The seed accounts are listed in [`server/README.md`](server/README.md); all use the password `password123`.
 - To run automated backend tests: `npm test` (or `npm run test:coverage`).
 
 ### 2. Frontend Setup (`client`)
@@ -84,7 +84,7 @@ Once both servers are running:
 1. Open `http://localhost:5173` in your browser and log in with a seed account, for example `ayse.demir@example.com` / `password123`. You are taken to the home page of your role.
    - To try the task flow (Flow 1): log in as the specialist `mehmet.kaya@example.com` and assign a task to Deniz Demir, then log in as the child `deniz.demir@example.com` and mark it as done under "My Tasks". The parent and the specialist now see its status as Done.
    - To see the weekly statistics (M7): log in as the parent or a linked specialist and open the "Weekly Statistics" card. The seed tasks are due in the week of 16 November 2026, so press "Previous" until that week is shown (25%, 1 of 4 tasks done); a week with no tasks due shows "No tasks this week".
-   - To try the AI summary (M8, Flow 3): start the server with `AI_MOCK=true` (copy `server/.env.example` to `server/.env`, which turns it on), log in as the parent, go to the week of 16 November 2026 in the "AI Summary" card and press "Get AI summary". The summary is labelled "AI-generated" and lists the tasks it is based on as links. Mock mode returns a fixed text without calling Gemini; for real summaries set `AI_MOCK=false` and your own `GEMINI_API_KEY` in `server/.env`. Without either, the card shows "AI summary is not available right now".
+   - To try the AI summary (M8, Flow 3): start the server with `AI_MOCK=true` (copy `server/.env.example` to `server/.env`, which turns it on), log in as the parent, go to the week of 16 November 2026 in the "AI Summary" card and press "Get AI summary". The summary is labelled "AI-generated" and lists the tasks and the two seed observations it is based on as links. Mock mode returns a fixed text without calling Gemini; for real summaries set `AI_MOCK=false` and your own `GEMINI_API_KEY` in `server/.env`. Without either, the card shows "AI summary is not available right now".
 2. You can also verify the backend API directly:
    - `GET http://localhost:5000/api/health` — Health check endpoint (`{ "status": "ok", ... }`), no token needed
    - `POST http://localhost:5000/api/auth/login` with `{ "email": "...", "password": "password123" }` — Returns a JWT

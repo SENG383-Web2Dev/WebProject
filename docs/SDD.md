@@ -191,7 +191,7 @@ All endpoints except login and the health check require a valid JWT (FR-M1-04); 
 | GET | `/api/children/:childId/documents` | List documents with name, type, uploader and date; not available to the child (FR-M6-03, FR-M6-05) | M6 |
 | GET | `/api/documents/:id` | View or download a document; not available to the child (FR-M6-04, FR-M6-05) | M6 |
 | GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Task completion rate for a week, in total and by development area; the rate is `null` when no tasks are due, and the client shows "No tasks this week" (FR-M7-01 to FR-M7-04) | M7 |
-| POST | `/api/children/:childId/ai-summaries` | Generate a summary of a week with the prompt for the user's role; body: `week`. Saves it and returns the text, the "AI-generated" label and the source records. Returns 400 if the week has no tasks or events, so the AI is not called for nothing, and 503 if the AI service is unavailable (FR-M8-01 to FR-M8-08) | M8 |
+| POST | `/api/children/:childId/ai-summaries` | Generate a summary of a week with the prompt for the user's role; body: `week`. Saves it and returns the text, the "AI-generated" label and the source records. Returns 400 if the week has no tasks, events or observations, so the AI is not called for nothing, and 503 if the AI service is unavailable (FR-M8-01 to FR-M8-08) | M8 |
 | GET | `/api/children/:childId/ai-summaries?week=YYYY-MM-DD` | The saved summary of a week for the user's role, without calling the AI; 404 if none has been generated yet (FR-M8-01, FR-M8-04, FR-M8-05) | M8 |
 
 ### Access Rules
@@ -385,3 +385,4 @@ The wireframes below show the main screens and which requirements each part cove
 | 2026-11-12 | Sample `tasks` table replaced by the `TASK` entity and the temporary `GET /api/tasks` removed (WEB-47); notes on existing endpoints and files updated | Sude Naz Metli |
 | 2026-11-14 | Login also returns the child profile id for a child account; specialist page name corrected to `SpecialistChildrenPage.jsx` (WEB-48) | Sude Naz Metli |
 | 2026-12-01 | AI summary: shared prompt rules in `prompts/rules.js`, and `POST` returns 400 for a week without tasks or events (WEB-62) | Sude Naz Metli |
+| 2026-12-01 | AI summary also uses the observations dated in the week, with the author's specialist type and no name (WEB-62, after M5) | Sude Naz Metli |

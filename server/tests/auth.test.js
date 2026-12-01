@@ -60,6 +60,20 @@ describe('seedDatabase and POST /api/auth/login', () => {
       ]);
     });
 
+    it('seeds two observations by the linked specialists in the demo week (16-22 Nov 2026)', () => {
+      const observations = db
+        .prepare(
+          `SELECT u.email, o.observed_on FROM observations o
+           JOIN users u ON u.id = o.author_id
+           ORDER BY o.observed_on ASC`
+        )
+        .all();
+      expect(observations).toEqual([
+        { email: 'mehmet.kaya@example.com', observed_on: '2026-11-17' },
+        { email: 'zeynep.arslan@example.com', observed_on: '2026-11-19' },
+      ]);
+    });
+
     it('is idempotent when run more than once', async () => {
       const secondRun = await seedDatabase(db);
       expect(secondRun).toEqual({
@@ -67,6 +81,7 @@ describe('seedDatabase and POST /api/auth/login', () => {
         usersInserted: 0,
         childrenInserted: 0,
         linksInserted: 0,
+        observationsInserted: 0,
       });
     });
   });

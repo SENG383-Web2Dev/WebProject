@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { createAiSummaryRequest, fetchAiSummaryRequest } from '../api/client.js'
 import { addDays, formatDayLabel, formatWeekRange, getWeekStart } from '../utils/week.js'
 
-const SOURCE_TYPE_LABELS = { task: 'Task', event: 'Event' }
+// Each type links to its row on the page: TaskList, WeeklySchedule and ObservationList give the rows these ids
+const SOURCE_TYPE_LABELS = { task: 'Task', event: 'Event', observation: 'Observation' }
 
 // Task dates are "YYYY-MM-DD", event dates "YYYY-MM-DDTHH:MM"
 function formatSourceDate(date) {

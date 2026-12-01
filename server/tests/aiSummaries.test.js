@@ -54,6 +54,13 @@ function addEvent(db, { childId, title, startTime, endTime }) {
   return Number(result.lastInsertRowid);
 }
 
+function addObservation(db, { childId, authorId, body, observedOn }) {
+  const result = db
+    .prepare('INSERT INTO observations (child_id, author_id, body, observed_on) VALUES (?, ?, ?, ?)')
+    .run(childId, authorId, body, observedOn);
+  return Number(result.lastInsertRowid);
+}
+
 // The week of Monday 16 November 2026 runs from 16 to 22 November
 const WEEK = '2026-11-16';
 
@@ -78,12 +85,17 @@ describe('collectWeekRecords (FR-M8-03)', () => {
   let db;
   let child;
   let otherChild;
+  let teacher;
+  let formerSpecialist;
 
   beforeEach(() => {
     db = openDatabase(':memory:');
     const parent = createUser(db, { name: 'Ayşe Demir', email: 'ayse@example.com', role: 'parent' });
+    teacher = createUser(db, { name: 'Mehmet Kaya', email: 'mehmet@example.com', role: 'specialist' });
+    formerSpecialist = createUser(db, { name: 'Zeynep Arslan', email: 'zeynep@example.com', role: 'specialist' });
     child = createChild(db, { parentId: parent.id, childAccountId: null, name: 'Deniz Demir' });
     otherChild = createChild(db, { parentId: parent.id, childAccountId: null, name: 'Can Demir' });
+    linkSpecialist(db, child.id, teacher.id);
   });
 
   afterEach(() => {
@@ -117,10 +129,30 @@ describe('collectWeekRecords (FR-M8-03)', () => {
       status: 'done',
     });
     expect(records.events.map((item) => item.id)).toEqual([event]);
+    expect(records.observations).toEqual([]);
     expect(toSourceRefs(records)).toEqual([
       { type: 'task', id: inWeek },
       { type: 'task', id: sunday },
       { type: 'event', id: event },
+    ]);
+  });
+
+  it("takes only the child's observations dated in the week, with the author's specialist type", () => {
+    const monday = addObservation(db, { childId: child.id, authorId: teacher.id, body: 'Named every animal.', observedOn: '2026-11-16' });
+    // Written by a specialist who has no link to the child (any more): the type is unknown
+    const noLink = addObservation(db, { childId: child.id, authorId: formerSpecialist.id, body: 'Waited for a turn.', observedOn: '2026-11-22' });
+    addObservation(db, { childId: child.id, authorId: teacher.id, body: 'Next week', observedOn: '2026-11-23' });
+    addObservation(db, { childId: otherChild.id, authorId: teacher.id, body: 'Other child', observedOn: '2026-11-18' });
+
+    const records = collectWeekRecords(db, child.id, WEEK);
+
+    expect(records.observations).toEqual([
+      { id: monday, body: 'Named every animal.', observedOn: '2026-11-16', specialistType: 'Teacher' },
+      { id: noLink, body: 'Waited for a turn.', observedOn: '2026-11-22', specialistType: null },
+    ]);
+    expect(toSourceRefs(records)).toEqual([
+      { type: 'observation', id: monday },
+      { type: 'observation', id: noLink },
     ]);
   });
 
@@ -139,6 +171,10 @@ describe('buildPrompt (FR-M8-02, FR-M8-06)', () => {
       { id: 2, title: 'Read a book', developmentArea: 'Language', dueDate: '2026-11-18', status: 'pending' },
     ],
     events: [{ id: 3, title: 'Swimming lesson', startTime: '2026-11-18T16:00', endTime: '2026-11-18T17:00' }],
+    observations: [
+      { id: 5, body: 'Deniz named every animal.', observedOn: '2026-11-17', specialistType: 'Teacher' },
+      { id: 6, body: 'Deniz waited for a turn twice.', observedOn: '2026-11-19', specialistType: null },
+    ],
   };
 
   it('uses a different prompt for the parent and for the specialist', () => {
@@ -173,6 +209,10 @@ describe('buildPrompt (FR-M8-02, FR-M8-06)', () => {
         '',
         'Events this week (1):',
         '- "Swimming lesson", 2026-11-18 16:00 to 17:00',
+        '',
+        'Observations by specialists this week (2):',
+        '- 2026-11-17, Teacher: "Deniz named every animal."',
+        '- 2026-11-19, Specialist: "Deniz waited for a turn twice."',
       ].join('\n')
     );
   });
@@ -182,10 +222,12 @@ describe('buildPrompt (FR-M8-02, FR-M8-06)', () => {
       ...RECORDS,
       tasks: [],
       events: [{ id: 4, title: 'Camp', startTime: '2026-11-21T18:00', endTime: '2026-11-22T10:00' }],
+      observations: [],
     });
 
     expect(text).toContain('Tasks due this week (0):\n- none');
     expect(text).toContain('- "Camp", 2026-11-21 18:00 to 2026-11-22 10:00');
+    expect(text).toContain('Observations by specialists this week (0):\n- none');
   });
 
   it('has no prompt for the child', () => {
@@ -205,6 +247,7 @@ describe('AI summary API in mock mode (M8, Flow 3)', () => {
   let otherChild;
   let taskIds;
   let eventId;
+  let observationId;
 
   beforeEach(() => {
     db = openDatabase(':memory:');
@@ -232,9 +275,17 @@ describe('AI summary API in mock mode (M8, Flow 3)', () => {
       startTime: '2026-11-18T16:00',
       endTime: '2026-11-18T17:00',
     });
+    observationId = addObservation(db, {
+      childId: child.id,
+      authorId: linkedSpecialist.id,
+      body: 'Deniz finished the animal puzzle without help and named every animal.',
+      observedOn: '2026-11-19',
+    });
     // Records that must not reach the summary: another week and another child
     addTask(db, { childId: child.id, title: 'Next week task', dueDate: '2026-11-24' });
     addTask(db, { childId: otherChild.id, title: 'Other child task', dueDate: '2026-11-18' });
+    addObservation(db, { childId: child.id, authorId: linkedSpecialist.id, body: 'Last week', observedOn: '2026-11-13' });
+    addObservation(db, { childId: otherChild.id, authorId: linkedSpecialist.id, body: 'Other child', observedOn: '2026-11-18' });
   });
 
   afterEach(() => {
@@ -260,6 +311,13 @@ describe('AI summary API in mock mode (M8, Flow 3)', () => {
     { type: 'task', id: taskIds[0], title: 'Finish a puzzle', date: '2026-11-17' },
     { type: 'task', id: taskIds[1], title: 'Read a book', date: '2026-11-18' },
     { type: 'event', id: eventId, title: 'Swimming lesson', date: '2026-11-18T16:00' },
+    // An observation has no title: the source shows the start of its text
+    {
+      type: 'observation',
+      id: observationId,
+      title: 'Deniz finished the animal puzzle without help and named…',
+      date: '2026-11-19',
+    },
   ];
 
   it("gives the parent the mock summary of the week, labelled and linked to only the child's week records (FR-M8-01, FR-M8-03 to FR-M8-05, FR-M8-07)", async () => {
@@ -314,7 +372,7 @@ describe('AI summary API in mock mode (M8, Flow 3)', () => {
 
     expect(second.status).toBe(201);
     expect(second.body.id).toBe(first.body.id);
-    expect(second.body.sources).toHaveLength(4);
+    expect(second.body.sources).toHaveLength(5);
     expect(db.prepare('SELECT COUNT(*) AS n FROM ai_summaries').get().n).toBe(1);
   });
 
@@ -324,7 +382,28 @@ describe('AI summary API in mock mode (M8, Flow 3)', () => {
 
     const res = await getSummary(parent);
 
-    expect(res.body.sources.at(-1)).toEqual({ type: 'event', id: eventId, title: null, date: null });
+    expect(res.body.sources.find((source) => source.type === 'event')).toEqual({
+      type: 'event',
+      id: eventId,
+      title: null,
+      date: null,
+    });
+  });
+
+  it('summarizes a week that has only observations', async () => {
+    const onlyObservation = addObservation(db, {
+      childId: child.id,
+      authorId: linkedSpecialist.id,
+      body: 'Short note.',
+      observedOn: '2026-12-02',
+    });
+
+    const res = await postSummary(parent, child.id, { week: '2026-11-30' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.sources).toEqual([
+      { type: 'observation', id: onlyObservation, title: 'Short note.', date: '2026-12-02' },
+    ]);
   });
 
   it("refuses the child's own account (SDD access table)", async () => {
@@ -406,6 +485,8 @@ describe('AI summary API with a fake Gemini', () => {
     linkSpecialist(db, child.id, specialist.id);
     addTask(db, { childId: child.id, title: 'Read a book', dueDate: '2026-11-18' });
     addTask(db, { childId: otherChild.id, title: 'Secret task of another child', dueDate: '2026-11-18' });
+    addObservation(db, { childId: child.id, authorId: specialist.id, body: 'Named every animal.', observedOn: '2026-11-17' });
+    addObservation(db, { childId: otherChild.id, authorId: specialist.id, body: 'Secret note about another child', observedOn: '2026-11-17' });
 
     process.env.AI_MOCK = 'false';
     process.env.GEMINI_API_KEY = 'test-key';
@@ -442,6 +523,8 @@ describe('AI summary API with a fake Gemini', () => {
     expect(body.system_instruction.parts[0].text).toBe(instructions);
     const text = body.contents[0].parts[0].text;
     expect(text).toContain('"Read a book"');
+    expect(text).toContain('2026-11-17, Teacher: "Named every animal."');
     expect(text).not.toContain('Secret task of another child');
+    expect(text).not.toContain('Secret note about another child');
   });
 });
