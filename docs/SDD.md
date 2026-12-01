@@ -55,7 +55,7 @@ Paths are relative to `server/src/` and `client/src/`. The files named below are
 | M5 Specialist entries | `routes/observations.js`, `services/observationService.js` (author-only edit, "edited" flag) | `components/ObservationList.jsx`, `components/ObservationForm.jsx` | FR-M5-01 to FR-M5-05 |
 | M6 Documents | `routes/documents.js`, `services/documentService.js`, `multer` for uploads (file type and 10 MB limit); files are saved in `server/uploads/`, which is not committed | `pages/DocumentsPage.jsx` | FR-M6-01 to FR-M6-05 |
 | M7 Weekly statistics | `routes/stats.js`, `services/statsService.js` (done tasks / tasks due in the week, in total and by area) | `components/WeeklyStats.jsx` | FR-M7-01 to FR-M7-04 |
-| M8 Role-based AI summary | `routes/aiSummaries.js`, `services/summaryService.js` (collects the records the user may see, builds the parent or specialist prompt), `prompts/parentPrompt.js`, `prompts/specialistPrompt.js`, `services/aiService.js` | `components/AiSummaryCard.jsx` | FR-M8-01 to FR-M8-08 |
+| M8 Role-based AI summary | `routes/aiSummaries.js`, `services/summaryService.js` (collects the records the user may see, builds the parent or specialist prompt), `prompts/parentPrompt.js`, `prompts/specialistPrompt.js`, `prompts/rules.js` (the FR-M8-06 rules both prompts end with), `services/aiService.js` | `components/AiSummaryCard.jsx` | FR-M8-01 to FR-M8-08 |
 
 The pages combine these components by role: `ParentDashboardPage.jsx` shows M3, M4, M5, M7 and M8 for the selected child, `SpecialistChildrenPage.jsx` shows the same child's records for a linked specialist, and `ChildHomePage.jsx` shows only the child's own tasks and schedule (FR-M1-05).
 
@@ -191,7 +191,7 @@ All endpoints except login and the health check require a valid JWT (FR-M1-04); 
 | GET | `/api/children/:childId/documents` | List documents with name, type, uploader and date; not available to the child (FR-M6-03, FR-M6-05) | M6 |
 | GET | `/api/documents/:id` | View or download a document; not available to the child (FR-M6-04, FR-M6-05) | M6 |
 | GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Task completion rate for a week, in total and by development area; the rate is `null` when no tasks are due, and the client shows "No tasks this week" (FR-M7-01 to FR-M7-04) | M7 |
-| POST | `/api/children/:childId/ai-summaries` | Generate a summary of a week with the prompt for the user's role; body: `week`. Saves it and returns the text, the "AI-generated" label and the source records. Returns 503 if the AI service is unavailable (FR-M8-01 to FR-M8-08) | M8 |
+| POST | `/api/children/:childId/ai-summaries` | Generate a summary of a week with the prompt for the user's role; body: `week`. Saves it and returns the text, the "AI-generated" label and the source records. Returns 400 if the week has no tasks or events, so the AI is not called for nothing, and 503 if the AI service is unavailable (FR-M8-01 to FR-M8-08) | M8 |
 | GET | `/api/children/:childId/ai-summaries?week=YYYY-MM-DD` | The saved summary of a week for the user's role, without calling the AI; 404 if none has been generated yet (FR-M8-01, FR-M8-04, FR-M8-05) | M8 |
 
 ### Access Rules
@@ -384,3 +384,4 @@ The wireframes below show the main screens and which requirements each part cove
 | 2026-11-07 | Temporary walking-skeleton endpoint `GET /api/tasks` (WEB-30, WEB-31) described separately from the final task endpoint | Sude Naz Metli |
 | 2026-11-12 | Sample `tasks` table replaced by the `TASK` entity and the temporary `GET /api/tasks` removed (WEB-47); notes on existing endpoints and files updated | Sude Naz Metli |
 | 2026-11-14 | Login also returns the child profile id for a child account; specialist page name corrected to `SpecialistChildrenPage.jsx` (WEB-48) | Sude Naz Metli |
+| 2026-12-01 | AI summary: shared prompt rules in `prompts/rules.js`, and `POST` returns 400 for a week without tasks or events (WEB-62) | Sude Naz Metli |
