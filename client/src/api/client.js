@@ -175,3 +175,12 @@ export function markTaskDoneRequest(taskId) {
 export function fetchChildStatsRequest(childId, week) {
   return apiFetch(`/api/children/${childId}/stats?week=${encodeURIComponent(week)}`)
 }
+
+// M8 AI summary (WEB-63)
+export function fetchAiSummaryRequest(childId, week) {
+  return apiFetch(`/api/children/${childId}/ai-summaries?week=${encodeURIComponent(week)}`)
+}
+
+export function createAiSummaryRequest(childId, week) {
+  return apiFetch(`/api/children/${childId}/ai-summaries`, { method: 'POST', body: { week } })
+}

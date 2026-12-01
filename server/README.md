@@ -18,6 +18,8 @@ Node.js + Express backend with SQLite.
 - `POST /api/children/:childId/tasks` – Protected (`parent` or linked `specialist`); assigns a task with `{ title, description, developmentArea, dueDate }`. `title` and `dueDate` (`YYYY-MM-DD`) are required and `developmentArea` must be one of `Language`, `Motor`, `Social-emotional`, `Cognitive`, `Self-care` (`400` otherwise, `FR-M4-01`, `FR-M4-05`, `FR-M4-06`). Returns `201` with the new `pending` task.
 - `PATCH /api/tasks/:id/done` – Protected (`child`); the child marks one of their own tasks as done (`403` for another child's task, `404` if the task does not exist, `FR-M4-03`).
 - `GET /api/children/:childId/stats?week=YYYY-MM-DD` – Protected (`parent` or linked `specialist`; the child gets `403`, `FR-M7-03`); returns the completion rate of the tasks due in the 7 days starting on `week`: `{ week, total: { due, done, rate }, byArea: [{ developmentArea, due, done, rate }] }`. `rate` is `done / due`, or `null` when no tasks are due (`FR-M7-01`, `FR-M7-02`, `FR-M7-04`); `byArea` lists only the areas that have tasks due, in the order of the fixed area list. `400` if `week` is missing or not a date.
+- `POST /api/children/:childId/ai-summaries` – Protected (`parent` or linked `specialist`; the child gets `403`); body `{ week }`. Sends the week's tasks (due in the week) and events (starting in it) with the prompt for the user's role to the AI module, stores the result and returns `201` with `{ id, childId, week, role, label: "AI-generated", summary, sources: [{ type, id, title, date }], requestedBy: { id, name }, createdAt }` (`FR-M8-01` to `FR-M8-07`). A new request for the same child, role and week replaces the stored summary. `400` for an invalid week or a week without tasks or events, `503` if the AI service is unavailable (`FR-M8-08`).
+- `GET /api/children/:childId/ai-summaries?week=YYYY-MM-DD` – Same access; returns the stored summary of the week for the user's role without calling the AI, or `404` if none has been generated yet.
 
 All other `/api/*` endpoints require a valid `Authorization: Bearer <token>` header (`requireAuth` -> `401` on missing/invalid token) and can restrict roles via `requireRole(...roles)` (`403` when role is not allowed).
 
@@ -44,6 +46,12 @@ All other `/api/*` endpoints require a valid `Authorization: Bearer <token>` hea
    npm run test:coverage
    ```
 
+## AI summary (Gemini)
+
+- `src/services/aiService.js` is the only file that calls the Gemini API (`generateContent`, model `gemini-3.8-flash` unless `GEMINI_MODEL` is set). The key is read from `GEMINI_API_KEY` in `.env` and sent in the `x-goog-api-key` header; it never reaches the client (`NFR-03`).
+- With `AI_MOCK=true` it returns a fixed summary and does not call Gemini (`FR-M8-07`). Tests use this mode; `.env.example` turns it on for local runs.
+- If the key is missing, the request fails or times out (30 s), Gemini answers with an error, or the answer has no text, it throws a `503` error with the message "AI summary is not available right now. Please try again later." (`FR-M8-08`).
+
 ## Database (SQLite)
 
 - Uses Node's built-in `node:sqlite` module, so there is no extra package to install (requires Node 22.13+ or 23.4+; the project uses Node 22 in CI).
@@ -54,6 +62,7 @@ All other `/api/*` endpoints require a valid `Authorization: Bearer <token>` hea
   - `specialist_links`: `id`, `child_id` (FK -> `children`), `specialist_id` (FK -> `users`), `specialist_type`, `active` (`0` or `1`), `created_at`, `UNIQUE (child_id, specialist_id)`.
   - `events`: `id`, `child_id` (FK -> `children`), `created_by` (FK -> `users`), `title`, `start_time`, `end_time`, `created_at`.
   - `tasks`: `id`, `child_id` (FK -> `children`), `assigned_by` (FK -> `users`), `title`, `description`, `development_area`, `due_date`, `status` (`pending` or `done`), `done_at`, `created_at`. A database created before WEB-47 still has the old walking-skeleton `tasks` table (`id`, `title`, `done`, `created_at`); `openDatabase()` drops it and creates the new one, because it only held sample rows.
+  - `ai_summaries`: `id`, `child_id` (FK -> `children`), `requested_by` (FK -> `users`), `role` (`parent` or `specialist`), `week_start`, `summary_text`, `source_refs` (JSON list of `{ type, id }`), `created_at`, `UNIQUE (child_id, role, week_start)`.
 - Seed the database with synthetic users, child profiles, initial specialist links, and sample tasks for Deniz Demir (idempotent):
   ```bash
   npm run seed

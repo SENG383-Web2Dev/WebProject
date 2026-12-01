@@ -52,6 +52,18 @@ const SCHEMA = `
     done_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS ai_summaries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    child_id INTEGER NOT NULL REFERENCES children(id) ON DELETE CASCADE,
+    requested_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    role TEXT NOT NULL CHECK (role IN ('parent', 'specialist')),
+    week_start TEXT NOT NULL,
+    summary_text TEXT NOT NULL,
+    source_refs TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (child_id, role, week_start)
+  );
 `;
 
 // WEB-47 replaces the WEB-23 sample tasks table (id, title, done, created_at) with the M4 TASK entity.
