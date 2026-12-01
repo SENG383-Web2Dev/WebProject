@@ -95,7 +95,8 @@ describe('TaskList for the parent and specialists (M4)', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(<TaskList childId={1} canAssign />)
+    const onTaskAssigned = vi.fn()
+    render(<TaskList childId={1} canAssign onTaskAssigned={onTaskAssigned} />)
     await screen.findByText('Tie shoelaces')
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign task' }))
@@ -106,6 +107,8 @@ describe('TaskList for the parent and specialists (M4)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Assign' }))
 
     expect(await screen.findByText('Draw a family picture')).toBeInTheDocument()
+    // The page is told, so it can refresh the weekly statistics (WEB-59)
+    expect(onTaskAssigned).toHaveBeenCalledTimes(1)
     const postCall = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')
     expect(postCall[0]).toBe('/api/children/1/tasks')
     expect(JSON.parse(postCall[1].body)).toEqual({

@@ -373,6 +373,60 @@
   }
 }
 
+/* M7 Weekly statistics (WEB-59) */
+.weekly-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* On the specialist page the statistics come right after the task list */
+.task-section + .weekly-stats {
+  margin-top: 16px;
+}
+
+.stats-total {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stats-total-rate {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-h);
+}
+
+.stats-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-bar {
+  flex: 1;
+  min-width: 80px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.stats-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.stats-rate {
+  min-width: 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* M2 Specialist linking and children workspace */
 .child-switcher {
   display: flex;
