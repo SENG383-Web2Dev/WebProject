@@ -152,7 +152,8 @@ function TaskList({ childId, canAssign = false, canMarkDone = false, title = 'Ta
           </thead>
           <tbody>
             {tasks.map((task) => (
-              <tr key={task.id}>
+              // The id is the target of the source links in the AI summary (FR-M8-05)
+              <tr key={task.id} id={`task-${task.id}`}>
                 <td>
                   {task.title}
                   {task.description && <span className="task-description">{task.description}</span>}

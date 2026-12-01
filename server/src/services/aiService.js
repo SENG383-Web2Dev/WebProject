@@ -11,9 +11,9 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const REQUEST_TIMEOUT_MS = 30000;
 
 export const MOCK_SUMMARY =
-  'Mock summary (the AI service was not called). This week the child worked on the tasks and ' +
-  'took part in the events listed as sources below. Open each source to see the full record. ' +
-  'This summary only describes the records; it does not give a diagnosis or suggest a treatment.';
+  'Mock summary (the AI service was not called). It stands in for the AI answer in tests and demos. ' +
+  'The records of this week that a real summary would describe are listed below; open each one to see it. ' +
+  'A summary only describes the records; it does not give a diagnosis or suggest a treatment.';
 
 export const AI_UNAVAILABLE_MESSAGE = 'AI summary is not available right now. Please try again later.';
 

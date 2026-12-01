@@ -172,7 +172,7 @@ function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }
                     {dayEvents.map((event) => {
                       const isOwn = canEdit && event.createdBy === currentUserId
                       return (
-                        <li key={event.id} className="event-item">
+                        <li key={event.id} id={`event-${event.id}`} className="event-item">
                           <span className="event-time">
                             {event.startTime.slice(11, 16)}–{event.endTime.slice(11, 16)}
                           </span>
