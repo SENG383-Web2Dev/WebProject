@@ -11,6 +11,7 @@ const ROLE_NAV_ITEMS = {
   parent: [
     { to: '/parent', label: 'Dashboard', end: true },
     { to: '/parent/specialists', label: 'Specialists', end: false },
+    { to: '/parent/documents', label: 'Documents', end: false },
   ],
   specialist: [{ to: '/specialist', label: 'My children', end: true }],
   child: [{ to: '/child', label: 'My week', end: true }],
