@@ -6,6 +6,9 @@ node_modules/
 .env.*
 !.env.example
 
+# Uploaded documents (M6), saved by the server at runtime
+server/uploads/
+
 # SQLite database files (recreated by the seed script)
 *.sqlite
 *.sqlite3

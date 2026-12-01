@@ -75,6 +75,17 @@ const SCHEMA = `
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (child_id, role, week_start)
   );
+
+  CREATE TABLE IF NOT EXISTS documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    child_id INTEGER NOT NULL REFERENCES children(id) ON DELETE CASCADE,
+    uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    file_name TEXT NOT NULL,
+    file_type TEXT NOT NULL CHECK (file_type IN ('PDF', 'JPG', 'PNG')),
+    stored_name TEXT NOT NULL UNIQUE,
+    size INTEGER NOT NULL,
+    uploaded_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `;
 
 // WEB-47 replaces the WEB-23 sample tasks table (id, title, done, created_at) with the M4 TASK entity.

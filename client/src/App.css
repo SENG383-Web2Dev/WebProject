@@ -942,3 +942,44 @@
 .form-field textarea {
   resize: vertical;
 }
+
+/* M6 Documents (WEB-56) */
+.document-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* On the specialist page the documents come after the AI summary */
+.ai-summary + .document-section {
+  margin-top: 16px;
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.document-table td.document-name {
+  overflow-wrap: anywhere;
+}
+
+.document-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

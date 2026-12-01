@@ -4,6 +4,7 @@ import { getRoleHomePath, useAuth } from './auth/useAuth.js'
 import AppLayout from './components/AppLayout.jsx'
 import RoleRoute from './components/RoleRoute.jsx'
 import ChildHomePage from './pages/ChildHomePage.jsx'
+import DocumentsPage from './pages/DocumentsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import ParentDashboardPage from './pages/ParentDashboardPage.jsx'
 import ParentSpecialistsPage from './pages/ParentSpecialistsPage.jsx'
@@ -39,6 +40,7 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/parent" element={<ParentDashboardPage />} />
             <Route path="/parent/specialists" element={<ParentSpecialistsPage />} />
+            <Route path="/parent/documents" element={<DocumentsPage />} />
           </Route>
         </Route>
 

@@ -203,3 +203,44 @@ export function updateObservationRequest(observationId, { body, observedOn }) {
     body: { body, observedOn },
   })
 }
+
+// M6 Documents (WEB-56). Same rules as server/src/services/documentService.js (FR-M6-01, FR-M6-02)
+export const DOCUMENT_TYPES = {
+  'application/pdf': 'PDF',
+  'image/jpeg': 'JPG',
+  'image/png': 'PNG',
+}
+export const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024
+
+export function fetchChildDocumentsRequest(childId) {
+  return apiFetch(`/api/children/${childId}/documents`)
+}
+
+export function uploadDocumentRequest(childId, file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiFetch(`/api/children/${childId}/documents`, { method: 'POST', body: formData })
+}
+
+/**
+ * Fetches the file of a document as a Blob. A plain link cannot send the JWT, so the client
+ * downloads the file with the token and opens or saves it from memory (FR-M6-04).
+ */
+export async function fetchDocumentFileRequest(documentId, { download = false } = {}) {
+  const headers = {}
+  const token = getStoredToken()
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+  const response = await fetch(`/api/documents/${documentId}${download ? '?download=1' : ''}`, { headers })
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}`
+    try {
+      message = (await response.json())?.error || message
+    } catch {
+      // the error body was not JSON
+    }
+    throw new ApiError(response.status, message)
+  }
+  return response.blob()
+}
