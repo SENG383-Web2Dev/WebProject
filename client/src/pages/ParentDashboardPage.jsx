@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth.js'
 import { fetchParentChildrenRequest } from '../api/client.js'
 import WeeklySchedule from '../components/WeeklySchedule.jsx'
 import TaskList from '../components/TaskList.jsx'
+import WeeklyStats from '../components/WeeklyStats.jsx'
 
 /**
  * Parent home workspace showing child schedule, tasks, observations, and specialist link shortcut.
@@ -14,6 +15,7 @@ function ParentDashboardPage() {
   const [selectedChildId, setSelectedChildId] = useState(null)
   const [loadingChildren, setLoadingChildren] = useState(true)
   const [childrenError, setChildrenError] = useState('')
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0)
 
   useEffect(() => {
     let ignore = false
@@ -94,7 +96,18 @@ function ParentDashboardPage() {
 
       {!loadingChildren && selectedChildId && (
         <div className="page-card">
-          <TaskList key={selectedChildId} childId={selectedChildId} canAssign />
+          <TaskList
+            key={selectedChildId}
+            childId={selectedChildId}
+            canAssign
+            onTaskAssigned={() => setStatsRefreshKey((key) => key + 1)}
+          />
+        </div>
+      )}
+
+      {!loadingChildren && selectedChildId && (
+        <div className="page-card">
+          <WeeklyStats key={selectedChildId} childId={selectedChildId} refreshKey={statsRefreshKey} />
         </div>
       )}
 

@@ -170,3 +170,8 @@ export function createTaskRequest(childId, { title, description, developmentArea
 export function markTaskDoneRequest(taskId) {
   return apiFetch(`/api/tasks/${taskId}/done`, { method: 'PATCH' })
 }
+
+// M7 Weekly statistics (WEB-59)
+export function fetchChildStatsRequest(childId, week) {
+  return apiFetch(`/api/children/${childId}/stats?week=${encodeURIComponent(week)}`)
+}

@@ -9,8 +9,9 @@ const STATUS_LABELS = { pending: 'Pending', done: 'Done' }
  * Tasks of one child (FR-M4-01 to FR-M4-04).
  * The parent and linked specialists (`canAssign`) see every task with its status and can assign new ones;
  * the child (`canMarkDone`) sees only their own tasks and marks them as done.
+ * `onTaskAssigned` is called after a new task is saved, so the page can refresh the weekly statistics.
  */
-function TaskList({ childId, canAssign = false, canMarkDone = false, title = 'Tasks' }) {
+function TaskList({ childId, canAssign = false, canMarkDone = false, title = 'Tasks', onTaskAssigned }) {
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -66,6 +67,7 @@ function TaskList({ childId, canAssign = false, canMarkDone = false, title = 'Ta
       await createTaskRequest(childId, values)
       setShowForm(false)
       setReloadKey((key) => key + 1)
+      onTaskAssigned?.()
     } catch (error) {
       setSaveError(error.message || 'Could not assign the task.')
     } finally {
