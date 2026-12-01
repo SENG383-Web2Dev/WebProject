@@ -6,6 +6,7 @@ import childrenRouter from './routes/children.js';
 import specialistsRouter from './routes/specialists.js';
 import eventsRouter from './routes/events.js';
 import tasksRouter from './routes/tasks.js';
+import statsRouter from './routes/stats.js';
 import { requireAuth } from './middleware/auth.js';
 import { requireChildAccess } from './middleware/childAccess.js';
 
@@ -48,6 +49,9 @@ app.use('/api', eventsRouter);
 
 // M4 Tasks (WEB-47); replaces the walking-skeleton GET /api/tasks
 app.use('/api', tasksRouter);
+
+// M7 Weekly statistics (WEB-58)
+app.use('/api', statsRouter);
 
 // Protected API fallback for unmatched routes
 app.use('/api', (req, res) => {
