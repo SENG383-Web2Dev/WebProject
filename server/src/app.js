@@ -4,7 +4,7 @@ import rateLimit from 'express-rate-limit';
 import authRouter from './routes/auth.js';
 import childrenRouter from './routes/children.js';
 import specialistsRouter from './routes/specialists.js';
-import eventsRouter from './routes/events.js'; 
+import eventsRouter from './routes/events.js';
 import observationsRouter from './routes/observations.js';
 import tasksRouter from './routes/tasks.js';
 import statsRouter from './routes/stats.js';
@@ -44,7 +44,8 @@ app.use('/api', requireAuth);
 // M2: Child access guard (FR-M2-06) + children and specialist-linking routes
 app.use('/api/children/:childId', requireChildAccess('parent', 'specialist', 'child'));
 app.use('/api/children', childrenRouter);
-app.use('/api/specialist', specialistsRouter);  
+app.use('/api/specialist', specialistsRouter);
+
 // M5 Specialist entries (WEB-52)
 app.use('/api', observationsRouter);
 

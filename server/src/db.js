@@ -38,8 +38,9 @@ const SCHEMA = `
     end_time TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     CHECK (end_time > start_time)
-  );   
-   CREATE TABLE IF NOT EXISTS observations (
+  );
+
+  CREATE TABLE IF NOT EXISTS observations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     child_id INTEGER NOT NULL REFERENCES children(id) ON DELETE CASCADE,
     author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
