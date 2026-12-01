@@ -44,6 +44,12 @@ All other `/api/*` endpoints require a valid `Authorization: Bearer <token>` hea
    npm run test:coverage
    ```
 
+## AI summary (Gemini)
+
+- `src/services/aiService.js` is the only file that calls the Gemini API (`generateContent`, model `gemini-3.8-flash` unless `GEMINI_MODEL` is set). The key is read from `GEMINI_API_KEY` in `.env` and sent in the `x-goog-api-key` header; it never reaches the client (`NFR-03`).
+- With `AI_MOCK=true` it returns a fixed summary and does not call Gemini (`FR-M8-07`). Tests use this mode; `.env.example` turns it on for local runs.
+- If the key is missing, the request fails or times out (30 s), Gemini answers with an error, or the answer has no text, it throws a `503` error with the message "AI summary is not available right now. Please try again later." (`FR-M8-08`).
+
 ## Database (SQLite)
 
 - Uses Node's built-in `node:sqlite` module, so there is no extra package to install (requires Node 22.13+ or 23.4+; the project uses Node 22 in CI).
