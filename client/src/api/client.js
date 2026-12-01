@@ -184,3 +184,22 @@ export function fetchAiSummaryRequest(childId, week) {
 export function createAiSummaryRequest(childId, week) {
   return apiFetch(`/api/children/${childId}/ai-summaries`, { method: 'POST', body: { week } })
 }
+
+// M5 Specialist entries (WEB-53)
+export function fetchChildObservationsRequest(childId) {
+  return apiFetch(`/api/children/${childId}/observations`)
+}
+
+export function createObservationRequest(childId, { body, observedOn }) {
+  return apiFetch(`/api/children/${childId}/observations`, {
+    method: 'POST',
+    body: { body, observedOn },
+  })
+}
+
+export function updateObservationRequest(observationId, { body, observedOn }) {
+  return apiFetch(`/api/observations/${observationId}`, {
+    method: 'PUT',
+    body: { body, observedOn },
+  })
+}

@@ -6,6 +6,7 @@ import WeeklySchedule from '../components/WeeklySchedule.jsx'
 import TaskList from '../components/TaskList.jsx'
 import WeeklyStats from '../components/WeeklyStats.jsx'
 import AiSummaryCard from '../components/AiSummaryCard.jsx'
+import ObservationList from '../components/ObservationList.jsx'
 
 /**
  * Parent home workspace showing child schedule, tasks, observations, and specialist link shortcut.
@@ -109,6 +110,12 @@ function ParentDashboardPage() {
       {!loadingChildren && selectedChildId && (
         <div className="page-card">
           <WeeklyStats key={selectedChildId} childId={selectedChildId} refreshKey={statsRefreshKey} />
+        </div>
+      )}
+
+      {!loadingChildren && selectedChildId && (
+        <div className="page-card">
+          <ObservationList key={selectedChildId} childId={selectedChildId} />
         </div>
       )}
 

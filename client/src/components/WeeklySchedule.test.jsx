@@ -107,8 +107,8 @@ describe('WeeklySchedule (M3)', () => {
     const post = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')
     expect(post[0]).toBe('/api/children/1/events')
     expect(JSON.parse(post[1].body)).toEqual({ title: 'Piano', startTime: '2026-11-11T17:00', endTime: '2026-11-11T18:00' })
-       await waitFor(() => expect(fetchMock.mock.calls.filter(([, options]) => !options?.method || options.method === 'GET').length).toBeGreaterThanOrEqual(2))
-      })
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, options]) => !options?.method || options.method === 'GET').length).toBeGreaterThanOrEqual(2))
+  })
 
   it('deletes an own event after confirmation', async () => {
     const fetchMock = vi.fn((url, options = {}) =>
