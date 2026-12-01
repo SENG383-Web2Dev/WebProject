@@ -3,6 +3,8 @@ import { useAuth } from '../auth/useAuth.js'
 import { fetchChildProfileRequest, fetchSpecialistChildrenRequest } from '../api/client.js'
 import WeeklySchedule from '../components/WeeklySchedule.jsx'
 import TaskList from '../components/TaskList.jsx'
+import WeeklyStats from '../components/WeeklyStats.jsx'
+import AiSummaryCard from '../components/AiSummaryCard.jsx'
 
 /**
  * Specialist home workspace displaying the children actively linked to this specialist (FR-M2-05, FR-M2-06).
@@ -17,6 +19,7 @@ function SpecialistChildrenPage() {
   const [childProfile, setChildProfile] = useState(null)
   const [loadingProfile, setLoadingProfile] = useState(false)
   const [accessError, setAccessError] = useState('')
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0)
 
   useEffect(() => {
     let ignore = false
@@ -168,7 +171,18 @@ function SpecialistChildrenPage() {
                   currentUserId={user?.id}
                   canEdit
                 />
-                <TaskList key={`tasks-${selectedSummary.id}`} childId={selectedSummary.id} canAssign />
+                <TaskList
+                  key={`tasks-${selectedSummary.id}`}
+                  childId={selectedSummary.id}
+                  canAssign
+                  onTaskAssigned={() => setStatsRefreshKey((key) => key + 1)}
+                />
+                <WeeklyStats
+                  key={`stats-${selectedSummary.id}`}
+                  childId={selectedSummary.id}
+                  refreshKey={statsRefreshKey}
+                />
+                <AiSummaryCard key={`ai-${selectedSummary.id}`} childId={selectedSummary.id} />
                 <p className="card-text">Observations and documents for this child will appear here.</p>
               </>
             ) : null}

@@ -170,3 +170,17 @@ export function createTaskRequest(childId, { title, description, developmentArea
 export function markTaskDoneRequest(taskId) {
   return apiFetch(`/api/tasks/${taskId}/done`, { method: 'PATCH' })
 }
+
+// M7 Weekly statistics (WEB-59)
+export function fetchChildStatsRequest(childId, week) {
+  return apiFetch(`/api/children/${childId}/stats?week=${encodeURIComponent(week)}`)
+}
+
+// M8 AI summary (WEB-63)
+export function fetchAiSummaryRequest(childId, week) {
+  return apiFetch(`/api/children/${childId}/ai-summaries?week=${encodeURIComponent(week)}`)
+}
+
+export function createAiSummaryRequest(childId, week) {
+  return apiFetch(`/api/children/${childId}/ai-summaries`, { method: 'POST', body: { week } })
+}

@@ -373,6 +373,142 @@
   }
 }
 
+/* M7 Weekly statistics (WEB-59) */
+.weekly-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* On the specialist page the statistics come right after the task list */
+.task-section + .weekly-stats {
+  margin-top: 16px;
+}
+
+.stats-total {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stats-total-rate {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-h);
+}
+
+.stats-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-bar {
+  flex: 1;
+  min-width: 80px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.stats-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.stats-rate {
+  min-width: 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* M8 AI summary (WEB-63) */
+.ai-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-summary > .btn-secondary {
+  align-self: flex-start;
+}
+
+/* On the specialist page the summary comes right after the statistics */
+.weekly-stats + .ai-summary {
+  margin-top: 16px;
+}
+
+.ai-summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.ai-label {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--topbar-bg);
+  color: var(--text-h);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Keeps the line breaks and bullet points of the summary */
+.ai-summary-text {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--text-h);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ai-sources-title {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+.ai-sources {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ai-sources a {
+  color: var(--text-h);
+}
+
+.ai-source-date {
+  margin-left: 8px;
+  color: var(--text);
+}
+
+.ai-summary-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* A record opened from a source link in the AI summary */
+.task-table tr:target td,
+.event-item:target {
+  background: var(--topbar-bg);
+}
+
 /* M2 Specialist linking and children workspace */
 .child-switcher {
   display: flex;
