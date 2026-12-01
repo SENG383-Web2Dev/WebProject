@@ -5,6 +5,7 @@ import WeeklySchedule from '../components/WeeklySchedule.jsx'
 import TaskList from '../components/TaskList.jsx'
 import WeeklyStats from '../components/WeeklyStats.jsx'
 import AiSummaryCard from '../components/AiSummaryCard.jsx'
+import ObservationList from '../components/ObservationList.jsx'
 
 /**
  * Specialist home workspace displaying the children actively linked to this specialist (FR-M2-05, FR-M2-06).
@@ -182,8 +183,14 @@ function SpecialistChildrenPage() {
                   childId={selectedSummary.id}
                   refreshKey={statsRefreshKey}
                 />
+                <ObservationList
+                  key={`observations-${selectedSummary.id}`}
+                  childId={selectedSummary.id}
+                  currentUserId={user?.id}
+                  canWrite
+                />
                 <AiSummaryCard key={`ai-${selectedSummary.id}`} childId={selectedSummary.id} />
-                <p className="card-text">Observations and documents for this child will appear here.</p>
+                <p className="card-text">Documents for this child will appear here.</p>
               </>
             ) : null}
           </div>

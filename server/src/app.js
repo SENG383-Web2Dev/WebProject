@@ -5,6 +5,7 @@ import authRouter from './routes/auth.js';
 import childrenRouter from './routes/children.js';
 import specialistsRouter from './routes/specialists.js';
 import eventsRouter from './routes/events.js';
+import observationsRouter from './routes/observations.js';
 import tasksRouter from './routes/tasks.js';
 import statsRouter from './routes/stats.js';
 import aiSummariesRouter from './routes/aiSummaries.js';
@@ -44,6 +45,9 @@ app.use('/api', requireAuth);
 app.use('/api/children/:childId', requireChildAccess('parent', 'specialist', 'child'));
 app.use('/api/children', childrenRouter);
 app.use('/api/specialist', specialistsRouter);
+
+// M5 Specialist entries (WEB-52)
+app.use('/api', observationsRouter);
 
 // M3 Weekly schedule (WEB-44)
 app.use('/api', eventsRouter);

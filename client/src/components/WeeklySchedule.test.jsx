@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react'
 import { TOKEN_STORAGE_KEY } from '../api/client.js'
 import { getWeekStart, addDays, getWeekDays } from '../utils/week.js'
 import WeeklySchedule from './WeeklySchedule.jsx'
@@ -107,7 +107,7 @@ describe('WeeklySchedule (M3)', () => {
     const post = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')
     expect(post[0]).toBe('/api/children/1/events')
     expect(JSON.parse(post[1].body)).toEqual({ title: 'Piano', startTime: '2026-11-11T17:00', endTime: '2026-11-11T18:00' })
-    expect(fetchMock.mock.calls.filter(([, options]) => !options?.method || options.method === 'GET').length).toBeGreaterThanOrEqual(2)
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, options]) => !options?.method || options.method === 'GET').length).toBeGreaterThanOrEqual(2))
   })
 
   it('deletes an own event after confirmation', async () => {

@@ -120,7 +120,8 @@
 }
 
 .form-field input,
-.form-field select {
+.form-field select,
+.form-field textarea {
   width: 100%;
   padding: 9px 12px;
   font: inherit;
@@ -132,7 +133,8 @@
 }
 
 .form-field input:focus,
-.form-field select:focus {
+.form-field select:focus,
+.form-field textarea:focus {
   outline: 2px solid var(--btn-primary-bg);
   outline-offset: 1px;
 }
@@ -864,4 +866,79 @@
 
 .event-form-actions .btn-primary {
   width: auto;
+}
+
+/* M5 Specialist entries (WEB-53) */
+.observation-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.observation-section > .btn-secondary {
+  align-self: flex-start;
+}
+
+/* On the specialist page the observations come between the weekly statistics and the AI summary */
+.weekly-stats + .observation-section,
+.observation-section + .ai-summary {
+  margin-top: 16px;
+}
+
+.observation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.observation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.observation:target {
+  border-color: var(--accent);
+}
+
+.observation .btn-secondary {
+  align-self: flex-start;
+}
+
+.observation-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.observation-date {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.observation-edited {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-style: italic;
+}
+
+.observation-body {
+  margin: 0;
+  color: var(--text-h);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.form-field textarea {
+  resize: vertical;
 }
