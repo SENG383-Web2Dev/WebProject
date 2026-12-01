@@ -93,14 +93,27 @@ The first version of this review was written on 14 November, in the middle of th
 
 ## PMP-4. Progress Review: v0.2
 
+**Review date:** 1 December 2026 (end of Week 9, start of Week 10; Sprint 3 in progress)  
+In the instructor's course schedule PMP-4 is due in Week 8 and PMP-5 in Week 10 with release v0.2, so this review shows the state after release v0.1 and the mid-term demo, and what is left for v0.2. It is submitted late.
+
 **Jira board screenshot:**  
+![Jira board, Sprint 3, 1 December 2026](img/pmp4-board.png)
 
 | Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| | | |
-| | | |
+| M1 – M4 | Release v0.1 and the mid-term demo to the instructor in Week 9 | Done (v0.1 released on 21 November, demo on 23 November) |
+| M5 – Specialist entries | Observations API, screens and API tests (WEB-52 – WEB-54), for v0.2 at the end of Week 10 | Not started |
+| M6 – Documents | Document upload, list and download API, screen and API tests (WEB-55 – WEB-57), for v0.2 | Not started |
+| M7 – Weekly statistics | Statistics calculation and API, screen, tests (WEB-58 – WEB-60), for v0.2 | Not started |
+| M8 – Role-based AI summary | AI service with mock mode, role-based prompts, summary screen, tests (WEB-61 – WEB-64), for v0.2 | Not started |
+| SETUP – Tests | E2E tests for the 3 critical flows (WEB-65), branch coverage ≥ 40% (WEB-66), for v0.2 | Not started (first E2E tests for login and tasks already run in CI since v0.1) |
+| SRS and DESIGN | Final versions of the SRS and the design document (WEB-67, WEB-68), Week 10 | Not started |
 
-**Changes to the plan (if any):**
+**Changes to the plan (if any):**  
+- Sprint 2 was closed and Sprint 3 (23 November – 6 December) was started on 23 November, after the mid-term demo.
+- The course documents give different weeks for PMP-4. The Project Workflow Guide lists PMP-4 as the progress review of v0.2 in Week 10, so we followed the guide and moved PMP-4 (WEB-70) from Sprint 2 to Sprint 3. The instructor's course schedule sets PMP-4 in Week 8 and the v0.2 review in PMP-5 (Week 10). When we noticed the difference, we completed PMP-4 now; PMP-5 (WEB-75) will cover v0.2 at the end of Sprint 3.
+- No work for M5 – M8 was committed in Week 9. All Sprint 3 development work is still open, and the remaining time until v0.2 (6 December) is short. This is the main risk for v0.2; progress is tracked daily on the Sprint 3 board.
+- Some Sprint 3 tasks do not have an owner yet: the E2E and coverage tasks (WEB-65, WEB-66), the final SRS and design document (WEB-67, WEB-68), the v0.2 release (WEB-71) and PMP-5 (WEB-75).
 
 ---
 
