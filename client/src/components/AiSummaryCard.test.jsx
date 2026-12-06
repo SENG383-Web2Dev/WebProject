@@ -26,6 +26,7 @@ const SUMMARY = {
     { type: 'task', id: 1, title: 'Finish a 24-piece puzzle', date: '2026-11-17' },
     { type: 'event', id: 5, title: 'Swimming lesson', date: '2026-11-18T16:00' },
     { type: 'event', id: 6, title: null, date: null },
+    { type: 'observation', id: 4, title: 'Deniz named every animal.', date: '2026-11-17' },
   ],
   requestedBy: { id: 10, name: 'Ayşe Demir' },
   createdAt: '2026-12-01 18:16:00',
@@ -56,6 +57,10 @@ describe('AiSummaryCard (M8)', () => {
     expect(screen.getByRole('link', { name: 'Task: Finish a 24-piece puzzle' })).toHaveAttribute('href', '#task-1')
     expect(screen.getByRole('link', { name: 'Event: Swimming lesson' })).toHaveAttribute('href', '#event-5')
     expect(screen.getByText('Event (deleted)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Observation: Deniz named every animal.' })).toHaveAttribute(
+      'href',
+      '#observation-4'
+    )
     expect(screen.getByText(/Requested by Ayşe Demir on/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Get a new summary' })).toBeInTheDocument()
   })
@@ -121,7 +126,7 @@ describe('AiSummaryCard (M8)', () => {
       'fetch',
       vi.fn((url, options = {}) =>
         options.method === 'POST'
-          ? jsonResponse({ error: 'There are no tasks or events in this week to summarize.' }, 400)
+          ? jsonResponse({ error: 'There are no tasks, events or observations in this week to summarize.' }, 400)
           : jsonResponse(NOT_FOUND, 404)
       )
     )
@@ -129,7 +134,9 @@ describe('AiSummaryCard (M8)', () => {
     render(<AiSummaryCard childId={1} initialWeek="2026-11-30" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Get AI summary' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('There are no tasks or events in this week to summarize.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'There are no tasks, events or observations in this week to summarize.'
+    )
   })
 
   it('loads the summary of another week from the week buttons', async () => {

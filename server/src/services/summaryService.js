@@ -10,7 +10,7 @@ import { SPECIALIST_INSTRUCTIONS } from '../prompts/specialistPrompt.js';
 export const AI_LABEL = 'AI-generated';
 
 export const WEEK_ERROR = 'week must be a date in the format YYYY-MM-DD.';
-export const NO_RECORDS_ERROR = 'There are no tasks or events in this week to summarize.';
+export const NO_RECORDS_ERROR = 'There are no tasks, events or observations in this week to summarize.';
 
 // A separate prompt for each role (FR-M8-02)
 const INSTRUCTIONS = { parent: PARENT_INSTRUCTIONS, specialist: SPECIALIST_INSTRUCTIONS };
@@ -23,12 +23,12 @@ function lastDayOfWeek(range) {
 }
 
 /**
- * The records of one child for one week that go into the summary (FR-M8-03):
- * the tasks due in the week (the same tasks as the weekly statistics) and the events that start in it.
+ * The records of one child for one week that go into the summary (FR-M8-03): the tasks due in the week
+ * (the same tasks as the weekly statistics), the events that start in it and the observations dated in it.
  * Who may ask was checked before: requireChildAccess lets only the child's parent, an actively linked
  * specialist or the child's own account through, and the summary routes refuse the child.
- * In the required scope the parent and linked specialists both see all of a child's tasks and events
- * (SDD access table), so both roles get the same records. Observations (M5) are added here when M5 exists.
+ * In the required scope the parent and linked specialists both see all of a child's tasks, events and
+ * observations (SDD access table), so both roles get the same records.
  * Returns null if `week` is not a date in the format YYYY-MM-DD.
  */
 export function collectWeekRecords(db, childId, week) {
@@ -51,7 +51,22 @@ export function collectWeekRecords(db, childId, week) {
       status: row.status,
     }));
   const events = listEventsForWeek(db, childId, range);
-  return { week, weekEnd: lastDayOfWeek(range), tasks, events };
+  // The author's specialist type (from the link) tells the AI who made the observation, without a name
+  const observations = db
+    .prepare(
+      `SELECT o.id, o.body, o.observed_on, l.specialist_type FROM observations o
+       LEFT JOIN specialist_links l ON l.child_id = o.child_id AND l.specialist_id = o.author_id
+       WHERE o.child_id = ? AND o.observed_on >= ? AND o.observed_on < ?
+       ORDER BY o.observed_on ASC, o.id ASC`
+    )
+    .all(childId, range.from.slice(0, 10), range.to.slice(0, 10))
+    .map((row) => ({
+      id: row.id,
+      body: row.body,
+      observedOn: row.observed_on,
+      specialistType: row.specialist_type ?? null,
+    }));
+  return { week, weekEnd: lastDayOfWeek(range), tasks, events, observations };
 }
 
 function describeEventTime(event) {
@@ -91,6 +106,15 @@ export function buildPrompt(role, childName, records) {
     lines.push(`- "${event.title}", ${describeEventTime(event)}`);
   }
 
+  lines.push('', `Observations by specialists this week (${records.observations.length}):`);
+  if (records.observations.length === 0) {
+    lines.push('- none');
+  }
+  for (const observation of records.observations) {
+    const author = observation.specialistType ?? 'Specialist';
+    lines.push(`- ${observation.observedOn}, ${author}: "${observation.body}"`);
+  }
+
   return { instructions, text: lines.join('\n') };
 }
 
@@ -99,17 +123,36 @@ export function toSourceRefs(records) {
   return [
     ...records.tasks.map((task) => ({ type: 'task', id: task.id })),
     ...records.events.map((event) => ({ type: 'event', id: event.id })),
+    ...records.observations.map((observation) => ({ type: 'observation', id: observation.id })),
   ];
+}
+
+// An observation has no title, so the start of its text is shown in the source list
+const OBSERVATION_TITLE_LENGTH = 60;
+
+// The text on one line, cut after a whole word when it is longer than the limit
+function shortTitle(text) {
+  const oneLine = text.replace(/\s+/g, ' ').trim();
+  if (oneLine.length <= OBSERVATION_TITLE_LENGTH) {
+    return oneLine;
+  }
+  const cut = oneLine.slice(0, OBSERVATION_TITLE_LENGTH - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${lastSpace > 0 ? cut.slice(0, lastSpace) : cut}…`;
 }
 
 // Title and date of each source record, for the links in the client. A record that was deleted
 // after the summary was made (events can be deleted) comes back with title null.
 function describeSources(db, refs) {
-  const findTask = db.prepare('SELECT title, due_date AS date FROM tasks WHERE id = ?');
-  const findEvent = db.prepare('SELECT title, start_time AS date FROM events WHERE id = ?');
+  const finders = {
+    task: db.prepare('SELECT title, due_date AS date FROM tasks WHERE id = ?'),
+    event: db.prepare('SELECT title, start_time AS date FROM events WHERE id = ?'),
+    observation: db.prepare('SELECT body AS title, observed_on AS date FROM observations WHERE id = ?'),
+  };
   return refs.map((ref) => {
-    const row = ref.type === 'task' ? findTask.get(ref.id) : ref.type === 'event' ? findEvent.get(ref.id) : null;
-    return { type: ref.type, id: ref.id, title: row?.title ?? null, date: row?.date ?? null };
+    const row = finders[ref.type]?.get(ref.id);
+    const title = row ? (ref.type === 'observation' ? shortTitle(row.title) : row.title) : null;
+    return { type: ref.type, id: ref.id, title, date: row?.date ?? null };
   });
 }
 
@@ -153,7 +196,7 @@ export async function createSummary(db, { child, user, week }) {
   if (!records) {
     throw new HttpError(400, WEEK_ERROR);
   }
-  if (records.tasks.length === 0 && records.events.length === 0) {
+  if (records.tasks.length === 0 && records.events.length === 0 && records.observations.length === 0) {
     throw new HttpError(400, NO_RECORDS_ERROR);
   }
 
