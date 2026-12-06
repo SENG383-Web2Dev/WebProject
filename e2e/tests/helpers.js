@@ -9,6 +9,33 @@ export const USERS = {
   child: { email: 'deniz.demir@example.com', name: 'Deniz Demir', role: 'Child', home: '/child', heading: 'My Week' },
 }
 
+// Registered but not linked to Deniz in the seed, so the parent can link her (Flow 2).
+// Kept out of USERS, which login.spec.js runs one test for each role with.
+export const UNLINKED_SPECIALIST = {
+  email: 'selin.oz@example.com',
+  name: 'Selin Öz',
+  role: 'Specialist',
+  home: '/specialist',
+  heading: 'My Children',
+}
+
+// The seed tasks and observations are in this week, so tests that need them fix the browser's clock in it
+export const SEED_WEEK_DAY = new Date('2026-11-18T10:00:00')
+
+// Sends a GET request for each path from the browser with the user's own token (the client keeps it in
+// localStorage), the same way the app calls the API. Returns the HTTP statuses in the same order.
+export async function apiStatuses(page, paths) {
+  return page.evaluate(async (urls) => {
+    const headers = { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }
+    const statuses = []
+    for (const url of urls) {
+      const response = await fetch(url, { headers })
+      statuses.push(response.status)
+    }
+    return statuses
+  }, paths)
+}
+
 // Logs in through the login page and waits for the role's home page
 export async function login(page, user, password = SEED_PASSWORD) {
   await page.goto('/login')

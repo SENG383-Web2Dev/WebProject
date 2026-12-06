@@ -61,7 +61,7 @@ npm run dev
 
 - The backend API runs on `http://localhost:5000`.
 - `npm run seed` creates `./data/app.db` and adds the synthetic users, the sample child, specialist links, sample tasks and sample observations (skips automatically if data already exists). The seed accounts are listed in [`server/README.md`](server/README.md); all use the password `password123`.
-- To run automated backend tests: `npm test` (or `npm run test:coverage`).
+- To run automated backend tests: `npm test`. `npm run test:coverage` also writes a coverage report and fails if branch coverage is below 40%; CI runs this one.
 
 ### 2. Frontend Setup (`client`)
 
@@ -75,7 +75,7 @@ npm run dev
 
 - The frontend application runs on `http://localhost:5173`.
 - Vite automatically proxies `/api/*` calls to the Express server on port 5000.
-- To run automated frontend tests: `npm test` (or `npm run lint` for Oxlint).
+- To run automated frontend tests: `npm test`. `npm run test:coverage` adds the coverage report with the same 40% branch check (CI runs this one), and `npm run lint` runs Oxlint.
 
 ### 3. Verification
 
@@ -94,7 +94,7 @@ The temporary walking-skeleton endpoint `GET /api/tasks` (v0.0) was removed in W
 
 ### 4. End-to-End Tests (`e2e`)
 
-The Playwright tests open the real app in Chromium: login for each role and the task list. Install the `server` and `client` dependencies first (steps 1 and 2), stop your own dev servers on ports 5000 and 5173, then run:
+The Playwright tests open the real app in Chromium: login for each role, the task list and the three critical flows of SRS Section 4 (a specialist assigns a task and the child completes it; the parent links and unlinks a specialist; the parent gets the AI summary of the week). Install the `server` and `client` dependencies first (steps 1 and 2), stop your own dev servers on ports 5000 and 5173, then run:
 
 ```bash
 cd e2e
@@ -104,6 +104,7 @@ npm test
 ```
 
 - Playwright starts the API on port 5000 with a fresh seeded database (`server/data/e2e.db`, not committed) and the client on port 5173, and stops both at the end.
+- The API runs with `AI_MOCK=true`, so the AI summary test never calls Gemini and needs no API key.
 - `npm run test:headed` shows the browser while the tests run.
 - The same tests run in GitHub Actions on every pull request (job "E2E (Playwright)"); when they fail, the HTML report is attached to the run as the `playwright-report` artifact.
 

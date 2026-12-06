@@ -41,7 +41,7 @@ All other `/api/*` endpoints require a valid `Authorization: Bearer <token>` hea
    npm test
    ```
 
-4. Run test coverage:
+4. Run test coverage (fails if branch coverage is below 40%, as in CI):
    ```bash
    npm run test:coverage
    ```

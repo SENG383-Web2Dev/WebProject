@@ -32,8 +32,9 @@ jobs:
       - name: Run linter
         run: npm run lint
 
-      - name: Run unit tests
-        run: npm test
+      # Fails when branch coverage is below 40% (NFR-05, v0.2)
+      - name: Run unit tests with coverage
+        run: npm run test:coverage
 
       - name: Build client
         run: npm run build
@@ -71,9 +72,10 @@ jobs:
         if: steps.server_check.outputs.exists == 'true'
         run: npm ci
 
-      - name: Run server tests
+      # Fails when branch coverage is below 40% (NFR-05, v0.2)
+      - name: Run server tests with coverage
         if: steps.server_check.outputs.exists == 'true'
-        run: npm test
+        run: npm run test:coverage
 
   e2e:
     name: E2E (Playwright)
