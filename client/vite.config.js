@@ -14,5 +14,13 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/setupTests.js',
     globals: false,
+    // `npm run test:coverage` (also in CI): every source file counts, tested or not
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/**/*.test.{js,jsx}', 'src/setupTests.js', 'src/main.jsx'],
+      // NFR-05: branch coverage at least 40% at v0.2; the run fails below it
+      thresholds: { branches: 40 },
+    },
   },
 })

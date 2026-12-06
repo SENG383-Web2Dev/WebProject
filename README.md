@@ -61,7 +61,7 @@ npm run dev
 
 - The backend API runs on `http://localhost:5000`.
 - `npm run seed` creates `./data/app.db` and adds the synthetic users, the sample child, specialist links, sample tasks and sample observations (skips automatically if data already exists). The seed accounts are listed in [`server/README.md`](server/README.md); all use the password `password123`.
-- To run automated backend tests: `npm test` (or `npm run test:coverage`).
+- To run automated backend tests: `npm test`. `npm run test:coverage` also writes a coverage report and fails if branch coverage is below 40%; CI runs this one.
 
 ### 2. Frontend Setup (`client`)
 
@@ -75,7 +75,7 @@ npm run dev
 
 - The frontend application runs on `http://localhost:5173`.
 - Vite automatically proxies `/api/*` calls to the Express server on port 5000.
-- To run automated frontend tests: `npm test` (or `npm run lint` for Oxlint).
+- To run automated frontend tests: `npm test`. `npm run test:coverage` adds the coverage report with the same 40% branch check (CI runs this one), and `npm run lint` runs Oxlint.
 
 ### 3. Verification
 
