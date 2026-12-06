@@ -16,6 +16,9 @@ mkdirSync(path.dirname(dbPath), { recursive: true })
 
 process.env.DB_PATH = dbPath
 process.env.PORT = '5000'
+// The AI summary (Flow 3) runs in mock mode, so E2E tests never call Gemini (FR-M8-07).
+// Set here, it wins over an AI_MOCK value in server/.env, which dotenv does not overwrite.
+process.env.AI_MOCK = 'true'
 
 execFileSync(process.execPath, ['src/seed.js'], { cwd: serverDir, env: process.env, stdio: 'inherit' })
 

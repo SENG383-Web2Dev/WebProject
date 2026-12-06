@@ -94,7 +94,7 @@ The temporary walking-skeleton endpoint `GET /api/tasks` (v0.0) was removed in W
 
 ### 4. End-to-End Tests (`e2e`)
 
-The Playwright tests open the real app in Chromium: login for each role and the task list. Install the `server` and `client` dependencies first (steps 1 and 2), stop your own dev servers on ports 5000 and 5173, then run:
+The Playwright tests open the real app in Chromium: login for each role, the task list and the three critical flows of SRS Section 4 (a specialist assigns a task and the child completes it; the parent links and unlinks a specialist; the parent gets the AI summary of the week). Install the `server` and `client` dependencies first (steps 1 and 2), stop your own dev servers on ports 5000 and 5173, then run:
 
 ```bash
 cd e2e
@@ -104,6 +104,7 @@ npm test
 ```
 
 - Playwright starts the API on port 5000 with a fresh seeded database (`server/data/e2e.db`, not committed) and the client on port 5173, and stops both at the end.
+- The API runs with `AI_MOCK=true`, so the AI summary test never calls Gemini and needs no API key.
 - `npm run test:headed` shows the browser while the tests run.
 - The same tests run in GitHub Actions on every pull request (job "E2E (Playwright)"); when they fail, the HTML report is attached to the run as the `playwright-report` artifact.
 

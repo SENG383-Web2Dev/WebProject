@@ -3,13 +3,24 @@ import { USERS, login } from './helpers.js'
 
 // M4 Tasks: the task list for the child and the status list for the parent (FR-M4-02, FR-M4-03, FR-M4-04).
 // Seed data: Deniz has four tasks; "Finish a 24-piece puzzle" is already done.
+// The spec files share one database and Flow 1 adds a task, so these tests check the seed tasks by title
+// instead of counting all tasks.
+const SEED_TASK_TITLES = [
+  'Finish a 24-piece puzzle',
+  'Read a picture book aloud',
+  'Button up your own shirt',
+  'Play a turn-taking board game',
+]
+
 test.describe('Task list', () => {
   test('the child sees their tasks and marks one as done', async ({ page }) => {
     await login(page, USERS.child)
 
     await expect(page.getByRole('heading', { name: 'My Tasks' })).toBeVisible()
     const tasks = page.locator('.task-list').getByRole('listitem')
-    await expect(tasks).toHaveCount(4)
+    for (const title of SEED_TASK_TITLES) {
+      await expect(tasks.filter({ hasText: title })).toHaveCount(1)
+    }
     await expect(tasks.filter({ hasText: 'Finish a 24-piece puzzle' })).toContainText('✓ Done')
 
     const readTask = tasks.filter({ hasText: 'Read a picture book aloud' })
@@ -29,8 +40,9 @@ test.describe('Task list', () => {
 
     await expect(page.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible()
     const rows = page.getByRole('row')
-    // Header row and the four tasks
-    await expect(rows).toHaveCount(5)
+    for (const title of SEED_TASK_TITLES) {
+      await expect(rows.filter({ hasText: title })).toHaveCount(1)
+    }
 
     const puzzle = rows.filter({ hasText: 'Finish a 24-piece puzzle' })
     await expect(puzzle).toContainText('Cognitive')
