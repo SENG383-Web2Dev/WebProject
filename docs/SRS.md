@@ -1,8 +1,8 @@
 # Software Requirements Specification (SRS)
 
 **Team name:** Web2Dev  
-**Version:** ☒ First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-11-04
+**Version:** ☐ First version (Week 6) ☒ Final (Week 10)  
+**Last updated:** 2026-12-07
 
 ---
 
@@ -16,8 +16,8 @@ A web-based decision support platform that brings the parent, the specialists an
 
 | User type | Description |
 |---|---|
-| Parent | Owns the child's data, sees all records of the child, links and unlinks specialists, adds events and assigns tasks. |
-| Specialist | Teacher, psychologist, doctor, special education teacher or coach. Works only with the children they are linked to: adds events, assigns tasks, writes observations, uploads documents. |
+| Parent | Owns the child's data, sees all records of the child, links and unlinks specialists, adds events, assigns tasks, uploads documents and requests weekly AI summaries. |
+| Specialist | Teacher, psychologist, doctor, special education teacher or coach. Works only with the children they are linked to: adds events, assigns tasks, writes observations, uploads documents and requests weekly AI summaries. |
 | Child | Sees only their own tasks and weekly schedule, and marks tasks as done. |
 
 ---
@@ -33,7 +33,7 @@ Priority: **Must** (required for v1.0) / **Should** (planned) / **Could** (if ti
 | FR-M1-01 | The system shall allow a registered user to log in with email and password. | Must |
 | FR-M1-02 | The system shall reject a login with a wrong email or password and show an error message. | Must |
 | FR-M1-03 | The system shall take the user's role (parent, specialist or child) from the account; the user shall not choose a role at login. | Must |
-| FR-M1-04 | The system shall issue a JWT after a successful login and require a valid token for every API request except login. | Must |
+| FR-M1-04 | The system shall issue a JWT after a successful login and require a valid token for every API request except login and health check. | Must |
 | FR-M1-05 | The system shall show each role only its own screens, and the API shall reject requests to endpoints that the user's role is not allowed to use. | Must |
 | FR-M1-06 | The system shall allow the user to log out. | Should |
 
@@ -67,7 +67,7 @@ Priority: **Must** (required for v1.0) / **Should** (planned) / **Could** (if ti
 | FR-M4-03 | The system shall allow the child to mark a task as done. | Must |
 | FR-M4-04 | The system shall show the status (pending or done) of each task to the user who assigned it and to the parent, so that the parent sees the status of all of the child's tasks. | Must |
 | FR-M4-05 | The system shall reject a task without a title or due date. | Must |
-| FR-M4-06 | The system shall offer the development area as a choice from a fixed list (for example: Language, Motor, Social-emotional, Cognitive, Self-care). | Should |
+| FR-M4-06 | The system shall offer the development area as a choice from a fixed list (`Language`, `Motor`, `Social-emotional`, `Cognitive`, `Self-care`). | Should |
 
 ### M5 – Specialist entries
 
@@ -149,3 +149,4 @@ The editable source of the diagram is `docs/img/use-case-diagram.drawio` (open i
 |---|---|---|
 | 2026-11-03 | First version | İrem Ozan |
 | 2026-11-04 | Review fixes: FR-M3-04, FR-M4-05 and FR-M6-02 priority set to Must; FR-M4-04 clarified (parent sees all task statuses); use case diagram updated | İrem Ozan |
+| 2026-12-07 | Final version (Week 10, WEB-67): verified all M1–M8 requirements, fixed development area list, and use case diagram against the implemented system; marked document as Final | Hasan Yağız Koşar |
