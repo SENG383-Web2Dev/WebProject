@@ -119,16 +119,28 @@ In the instructor's course schedule PMP-4 is due in Week 8 and PMP-5 in Week 10 
 
 ## PMP-5. Progress Review: Final (v1.0)
 
+**Review date:** 7 December 2026 (end of Sprint 3, release v0.2)  
+In the instructor's course schedule PMP-5 is due in Week 10 with release v0.2, so this review shows the state of v0.2 at the end of Sprint 3. The final state (v1.0) will be reported in PMP-6.
+
 **Jira board screenshot:**  
+![Jira board, end of Sprint 3, 7 December 2026](img/pmp5-board.png)
 
 | Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| | | |
-| | | |
+| M1 – M4 | Released in v0.1 | Done |
+| M5 – Specialist entries | Observations API, screens and API tests (WEB-52 – WEB-54) | Done |
+| M6 – Documents | Document upload, list and download API, screen and tests (WEB-55 – WEB-57) | Done |
+| M7 – Weekly statistics | Statistics calculation and API, screen, tests (WEB-58 – WEB-60) | Done |
+| M8 – Role-based AI summary | AI service with mock mode, role-based prompts, summary screen, tests (WEB-61 – WEB-64); observations added to the summary | Done |
+| SETUP – E2E tests | E2E tests for the 3 critical flows in CI (WEB-65) | Done |
+| SETUP – Coverage | Branch coverage ≥ 40%, checked in CI (WEB-66) | Done |
+| SRS and DESIGN | Final versions of the SRS and the design document (WEB-67, WEB-68) | Done |
+| Release v0.2 | M1 – M8 released (WEB-71) | Done |
 
-**Changes to the plan (if any):**
-
----
+**Changes to the plan (if any):**  
+- PMP-4 was completed late (1 December) because the Project Workflow Guide and the instructor's schedule give different weeks for it (see PMP-4). PMP-5 follows the instructor's schedule and covers v0.2.
+- On 1 December the Sprint 3 tasks without an owner were assigned: the E2E, coverage, SRS and SDD tasks (WEB-65 – WEB-68) to Hasan, the v0.2 release (WEB-71) to Sudenaz and PMP-5 (WEB-75) to İrem.
+- On 6 December the E2E tests (WEB-65) and the coverage check (WEB-66) were moved to Sudenaz so that v0.2 could be released on time. The final SRS and SDD (WEB-67, WEB-68) were completed on 7 December.
 
 ## PMP-6. Retrospective
 
