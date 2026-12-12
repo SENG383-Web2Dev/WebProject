@@ -145,4 +145,15 @@ In the instructor's course schedule PMP-5 is due in Week 10 with release v0.2, s
 ## PMP-6. Retrospective
 
 - What worked well in using Jira:
+  - **One epic per module and per document.** Each module M1–M8, each PMP section, the SRS, the design document and the setup work had its own epic, so the board showed at a glance which module was done and the PMP progress tables could be filled from the epics.
+  - **Sprints that follow the course schedule.** The four two-week sprints ended with the course deliverables (v0.0, v0.1, v0.2, v1.0), so each sprint goal matched what was due, and the board screenshots in PMP-3 to PMP-5 show the state at each review.
+  - **Jira keys in branch names and commits.** Branches and commits started with the work item key (for example `WEB-44-events-api`), so the commits and pull requests of a task appear on its Jira card through the GitHub integration.
+  - **Pull requests with a review.** Every change went to `main` through a pull request with at least one approval and a green CI run (lint, unit tests, E2E tests, CodeQL). Reviews caught real problems, for example a statement in PMP-3 that did not match the commit history.
+  - **Status kept close to the code.** Cards were moved to In Progress when a branch was pushed and to Done when the pull request was merged, so the board stayed close to what was in `main`.
+
 - What we would do differently:
+  - **Assign every card when the sprint starts.** In Sprint 3 some cards had no owner until 1 December, the middle of the sprint. Cards without an owner were started late, and the E2E tests and the coverage check had to be moved to another member on the last day.
+  - **Spread the work over the sprint.** There were no commits between 21 November and 1 December, and most Sprint 3 work was merged on 1 and 6 December. Smaller pull requests every few days would have made reviews easier and the deadlines less tight.
+  - **Check the course schedule against the guide early.** The Project Workflow Guide and the instructor's schedule gave different weeks for PMP-4. We followed the guide and noticed the difference late, so PMP-4 was submitted late.
+  - **Avoid stacked pull requests.** In Sprint 2 three M1 pull requests were opened on top of each other and were merged into each other's branches instead of `main`; an extra pull request was needed to fix it. Opening each pull request against `main` after the previous one is merged avoids this.
+  - **Keep the naming rules for every commit and delete merged branches.** A few commits did not start with the Jira key, so they do not show on their cards, and several merged branches were left in the repository.
