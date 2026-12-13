@@ -1,8 +1,33 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { openDatabase } from '../src/db.js';
+import { getDatabase, openDatabase, setDatabase } from '../src/db.js';
+
+describe('getDatabase', () => {
+  it('creates the file set by DB_PATH, with its folder, and keeps using the same connection', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'web72-'));
+    const path = join(dir, 'new-folder', 'app.db');
+    const previousPath = process.env.DB_PATH;
+    process.env.DB_PATH = path;
+    setDatabase(null);
+    try {
+      const db = getDatabase();
+      expect(existsSync(path)).toBe(true);
+      expect(db.prepare('SELECT COUNT(*) AS count FROM users').get().count).toBe(0);
+      expect(getDatabase()).toBe(db);
+      db.close();
+    } finally {
+      setDatabase(null);
+      if (previousPath === undefined) {
+        delete process.env.DB_PATH;
+      } else {
+        process.env.DB_PATH = previousPath;
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('users table', () => {
   it('is created with the expected columns', () => {

@@ -98,4 +98,13 @@ describe('ChildHomePage (M3, M4)', () => {
     expect(await screen.findByText('Your tasks are not available yet.')).toBeInTheDocument()
     expect(screen.getByText('Your schedule is not available yet.')).toBeInTheDocument()
   })
+
+  it('shows the server message when the profile cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ error: 'Internal server error' }, 500)))
+
+    renderPage(CHILD_USER)
+
+    expect((await screen.findAllByText('Internal server error')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Mark as done' })).not.toBeInTheDocument()
+  })
 })

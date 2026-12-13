@@ -152,6 +152,13 @@ describe('AiSummaryCard (M8)', () => {
     expect(fetchMock.mock.calls.at(-1)[0]).toBe('/api/children/1/ai-summaries?week=2026-11-16')
   })
 
+  it('shows the server message when the stored summary cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ error: 'Internal server error' }, 500)))
+    render(<AiSummaryCard childId={1} initialWeek="2026-11-16" />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error')
+  })
+
   it('shows a clear message when the user may not see the summary', async () => {
     vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ error: 'Forbidden: insufficient permissions.' }, 403)))
 

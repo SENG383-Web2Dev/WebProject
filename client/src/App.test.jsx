@@ -162,4 +162,47 @@ describe('App routing and role screens', () => {
       expect.objectContaining({ method: 'POST' })
     )
   })
+
+  it('sends a visitor who is not logged in from / to the login page', async () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('waits for the session on / and then opens the home page of the role', async () => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, 'spec-jwt')
+    vi.stubGlobal(
+      'fetch',
+      mockMeForUser({ id: 2, name: 'Mehmet Kaya', email: 'mehmet.kaya@example.com', role: 'specialist' })
+    )
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading session...')
+    expect(await screen.findByRole('heading', { name: 'My Children' })).toBeInTheDocument()
+  })
+
+  it('sends an unknown address to the home page of the role', async () => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, 'child-jwt')
+    vi.stubGlobal(
+      'fetch',
+      mockMeForUser({ id: 5, name: 'Deniz Demir', email: 'deniz.demir@example.com', role: 'child' })
+    )
+
+    render(
+      <MemoryRouter initialEntries={['/no-such-page']}>
+        <App />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByRole('heading', { name: 'My Week' })).toBeInTheDocument()
+  })
 })
