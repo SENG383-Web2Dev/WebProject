@@ -27,6 +27,7 @@ async function expectUnavailable(promise) {
 describe('isMockMode', () => {
   it('is on only when AI_MOCK is "true"', () => {
     expect(isMockMode({ AI_MOCK: 'true' })).toBe(true);
+    expect(isMockMode({ AI_MOCK: ' TRUE ' })).toBe(true);
     expect(isMockMode({ AI_MOCK: 'false' })).toBe(false);
     expect(isMockMode({ AI_MOCK: '1' })).toBe(false);
     expect(isMockMode({})).toBe(false);
@@ -88,6 +89,7 @@ describe('generateSummary error handling (FR-M8-08)', () => {
     const fetchFn = jest.fn();
 
     await expectUnavailable(generateSummary(PROMPT, { env: {}, fetchFn }));
+    await expectUnavailable(generateSummary(PROMPT, { env: { AI_MOCK: 'false', GEMINI_API_KEY: '  ' }, fetchFn }));
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

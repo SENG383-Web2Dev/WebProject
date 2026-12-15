@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createAiSummaryRequest, fetchAiSummaryRequest } from '../api/client.js'
-import { addDays, formatDayLabel, formatWeekRange, getWeekStart } from '../utils/week.js'
+import { CalendarDays, Sparkles, WandSparkles } from 'lucide-react'
+import WeekNav from './WeekNav.jsx'
+import { formatDayLabel, formatWeekRange, getWeekStart, parseDateString } from '../utils/week.js'
 
 // Each type links to its row on the page: TaskList, WeeklySchedule and ObservationList give the rows these ids
 const SOURCE_TYPE_LABELS = { task: 'Task', event: 'Event', observation: 'Observation' }
@@ -29,9 +31,28 @@ function formatCreatedAt(createdAt) {
  * the prompt by the user's role. Every summary is labelled "AI-generated" and lists the records it is
  * based on, linked to their rows on the page. If the AI is unavailable, only this card shows an error.
  */
-function AiSummaryCard({ childId, initialWeek }) {
-  const [week, setWeek] = useState(() => initialWeek || getWeekStart())
-  const [summary, setSummary] = useState(null)
+function AiSummaryCard({ childId, initialWeek, week: selectedWeek, onWeekChange }) {
+  const [localWeek, setLocalWeek] = useState(() => initialWeek || getWeekStart())
+  const week = selectedWeek ?? localWeek
+  const changeWeek = onWeekChange ?? setLocalWeek
+
+  return (
+    <div className="ai-summary">
+      <div className="page-header">
+        <h2><Sparkles /> AI Summary</h2>
+        <WeekNav week={week} onChange={changeWeek} />
+      </div>
+      <p className="week-range" aria-live="polite">{formatWeekRange(week)}</p>
+      {/* A slow generation can only update the child and week it started on. */}
+      <SummaryContent key={`${childId}-${week}`} childId={childId} week={week} changeWeek={changeWeek} />
+    </div>
+  )
+}
+
+function SummaryContent({ childId, week, changeWeek }) {
+  const [overview, setOverview] = useState(null)
+  const { summary, recordCount, latestDate, demo } = overview ?? {}
+  const latestWeek = latestDate && getWeekStart(parseDateString(latestDate))
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState('')
@@ -48,15 +69,13 @@ function AiSummaryCard({ childId, initialWeek }) {
       try {
         const data = await fetchAiSummaryRequest(childId, week)
         if (!ignore) {
-          setSummary(data)
+          setOverview(data)
         }
       } catch (loadError) {
         if (!ignore) {
-          setSummary(null)
-          // 404 only means that no summary has been requested for this week yet
           if (loadError.status === 403) {
             setError('You do not have access to this child\'s AI summary.')
-          } else if (loadError.status !== 404) {
+          } else {
             setError(loadError.message || 'Could not load the AI summary.')
           }
         }
@@ -78,8 +97,11 @@ function AiSummaryCard({ childId, initialWeek }) {
     setError('')
     try {
       const data = await createAiSummaryRequest(childId, week)
-      setSummary(data)
+      setOverview(current => ({ ...current, summary: data }))
     } catch (generateError) {
+      if (generateError.status === 403) {
+        setOverview(null)
+      }
       // A 503 comes with "AI summary is not available right now…" (FR-M8-08); the old summary stays
       setError(generateError.message || 'Could not get the AI summary.')
     } finally {
@@ -90,6 +112,10 @@ function AiSummaryCard({ childId, initialWeek }) {
   function renderSummary() {
     if (loading) {
       return <p className="card-text">Loading summary...</p>
+    }
+    if (!overview) return null
+    if (!summary && recordCount === 0) {
+      return <p className="card-text">No tasks, events or observations to summarize this week.</p>
     }
     if (!summary) {
       return <p className="card-text">No AI summary for this week yet.</p>
@@ -127,26 +153,7 @@ function AiSummaryCard({ childId, initialWeek }) {
   }
 
   return (
-    <div className="ai-summary">
-      <div className="page-header">
-        <h2>AI Summary</h2>
-        <div className="week-nav">
-          <button type="button" className="btn-secondary" onClick={() => setWeek(addDays(week, -7))}>
-            Previous
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => setWeek(getWeekStart())}>
-            This week
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => setWeek(addDays(week, 7))}>
-            Next
-          </button>
-        </div>
-      </div>
-
-      <p className="week-range" aria-live="polite">
-        {formatWeekRange(week)}
-      </p>
-
+    <>
       {renderSummary()}
 
       {error && (
@@ -155,12 +162,25 @@ function AiSummaryCard({ childId, initialWeek }) {
         </p>
       )}
 
-      {!loading && (
-        <button type="button" className="btn-secondary" onClick={handleGenerate} disabled={generating}>
-          {generating ? 'Generating summary...' : summary ? 'Get a new summary' : 'Get AI summary'}
+      {recordCount === 0 && latestWeek && (
+        <button type="button" className="btn-ai" onClick={() => changeWeek(latestWeek)}>
+          <CalendarDays size={17} /> View week of {formatDayLabel(latestWeek)}
         </button>
       )}
-    </div>
+      {recordCount > 0 && (
+        <>
+          {!summary && (
+            <p className="ai-summary-meta">
+              {demo && 'Demo mode · '}{recordCount} {recordCount === 1 ? 'record' : 'records'} available
+            </p>
+          )}
+          <button type="button" className="btn-ai" onClick={handleGenerate} disabled={generating}>
+            <WandSparkles size={17} />
+            {generating ? 'Generating summary...' : summary ? 'Get a new summary' : 'Get AI summary'}
+          </button>
+        </>
+      )}
+    </>
   )
 }
 

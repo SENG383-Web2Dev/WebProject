@@ -5,15 +5,26 @@ import {
   fetchChildEventsRequest,
   updateEventRequest,
 } from '../api/client.js'
-import { addDays, formatDayLabel, formatWeekRange, getWeekDays, getWeekStart } from '../utils/week.js'
+import { CalendarDays, Plus } from 'lucide-react'
+import WeekNav from './WeekNav.jsx'
+import { formatDayLabel, formatWeekRange, getWeekDays, getWeekStart, parseDateString, toDateString } from '../utils/week.js'
 import EventForm from './EventForm.jsx'
 
 /**
  * Weekly schedule of one child (FR-M3-01 to FR-M3-05).
  * The parent and linked specialists can add events and edit or delete their own; the child only views.
  */
-function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }) {
-  const [week, setWeek] = useState(() => initialWeek || getWeekStart())
+function WeeklySchedule({ initialWeek, week: selectedWeek, onWeekChange, ...props }) {
+  const [localWeek, setLocalWeek] = useState(() => initialWeek || getWeekStart())
+  const week = selectedWeek ?? localWeek
+  const setWeek = onWeekChange ?? setLocalWeek
+  return (
+    <ScheduleForWeek key={`${props.childId}-${week}`} {...props} week={week} setWeek={setWeek} />
+  )
+}
+
+function ScheduleForWeek({ childId, currentUserId, canEdit = false, week, setWeek, tasks = [], onChange }) {
+  const [today] = useState(() => toDateString(new Date()))
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -23,6 +34,7 @@ function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }
   const [formTarget, setFormTarget] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [deleting, setDeleting] = useState(false)
   const [pendingDelete, setPendingDelete] = useState(null)
   const [actionError, setActionError] = useState('')
 
@@ -62,13 +74,6 @@ function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }
     }
   }, [childId, week, reloadKey])
 
-  function changeWeek(newWeek) {
-    setWeek(newWeek)
-    setFormTarget(null)
-    setPendingDelete(null)
-    setActionError('')
-  }
-
   async function handleSave(values) {
     setSaving(true)
     setSaveError('')
@@ -79,7 +84,10 @@ function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }
         await updateEventRequest(formTarget.id, values)
       }
       setFormTarget(null)
+      const savedWeek = getWeekStart(parseDateString(values.startTime.slice(0, 10)))
+      setWeek(current => current === week ? savedWeek : current)
       setReloadKey((key) => key + 1)
+      onChange?.()
     } catch (error) {
       setSaveError(error.message || 'Could not save the event.')
     } finally {
@@ -89,12 +97,16 @@ function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }
 
   async function handleDelete(event) {
     setActionError('')
+    setDeleting(true)
     try {
       await deleteEventRequest(event.id)
       setPendingDelete(null)
       setReloadKey((key) => key + 1)
+      onChange?.()
     } catch (error) {
       setActionError(error.message || 'Could not delete the event.')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -103,42 +115,27 @@ function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }
   return (
     <div className="weekly-schedule">
       <div className="page-header">
-        <h2>Weekly Schedule</h2>
-        <div className="week-nav">
-          <button type="button" className="btn-secondary" onClick={() => changeWeek(addDays(week, -7))}>
-            Previous
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => changeWeek(getWeekStart())}>
-            This week
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => changeWeek(addDays(week, 7))}>
-            Next
-          </button>
-        </div>
-      </div>
-
-      <p className="week-range" aria-live="polite">
-        {formatWeekRange(week)}
-      </p>
-
-      {canEdit && formTarget === null && (
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => {
+        <h2><CalendarDays /> Weekly Schedule</h2>
+        {canEdit && !pendingDelete && formTarget === null && (
+          <button type="button" className="btn-secondary" onClick={() => {
             setSaveError('')
             setFormTarget('new')
-          }}
-        >
-          Add event
-        </button>
-      )}
+          }}>
+            <Plus size={16} /> Add event
+          </button>
+        )}
+      </div>
+
+      <div className="schedule-toolbar">
+        <p className="week-range" aria-live="polite">{formatWeekRange(week)}</p>
+        <WeekNav week={week} onChange={setWeek} />
+      </div>
 
       {canEdit && formTarget !== null && (
         <EventForm
           key={formTarget === 'new' ? 'new' : formTarget.id}
           initialEvent={formTarget === 'new' ? null : formTarget}
-          defaultDate={week}
+          defaultDate={days.includes(today) ? today : week}
           submitting={saving}
           serverError={saveError}
           onSubmit={handleSave}
@@ -159,61 +156,72 @@ function WeeklySchedule({ childId, currentUserId, canEdit = false, initialWeek }
           {loadError}
         </p>
       ) : (
-        <div className="week-grid">
-          {days.map((day) => {
-            const dayEvents = events.filter((event) => event.startTime.startsWith(day))
-            return (
-              <section key={day} className="week-day" aria-label={formatDayLabel(day)}>
-                <h3 className="week-day-title">{formatDayLabel(day)}</h3>
-                {dayEvents.length === 0 ? (
-                  <p className="week-day-empty">No events</p>
-                ) : (
-                  <ul className="event-list">
-                    {dayEvents.map((event) => {
-                      const isOwn = canEdit && event.createdBy === currentUserId
-                      return (
-                        <li key={event.id} id={`event-${event.id}`} className="event-item">
-                          <span className="event-time">
-                            {event.startTime.slice(11, 16)}–{event.endTime.slice(11, 16)}
-                          </span>
-                          <span className="event-title">{event.title}</span>
-                          {isOwn && pendingDelete?.id !== event.id && (
-                            <span className="event-actions">
-                              <button
-                                type="button"
-                                className="link-button"
-                                onClick={() => {
-                                  setSaveError('')
-                                  setFormTarget(event)
-                                }}
-                              >
-                                Edit
-                              </button>
-                              <button type="button" className="link-button" onClick={() => setPendingDelete(event)}>
-                                Delete
-                              </button>
+        <>
+          <div className="week-grid">
+            {days.map((day) => {
+              const dayEvents = events.filter((event) => event.startTime.startsWith(day))
+              const due = tasks.filter(task => task.dueDate === day)
+              return (
+                <section key={day} className="week-day" aria-label={formatDayLabel(day)}
+                  aria-current={today === day ? 'date' : undefined}>
+                  <h3 className="week-day-title">
+                    <span>{formatDayLabel(day).slice(0, 3)}</span>
+                    <strong>{Number(day.slice(-2))}</strong>
+                  </h3>
+                  {due.length > 0 && (
+                    <a className="day-tasks" href={`#task-${due[0].id}`}>{due.length} due</a>
+                  )}
+                  {dayEvents.length === 0 ? (
+                    <p className="week-day-empty"><span className="visually-hidden">No events</span><span aria-hidden="true">–</span></p>
+                  ) : (
+                    <ul className="event-list">
+                      {dayEvents.map((event) => {
+                        const isOwn = canEdit && event.createdBy === currentUserId
+                        return (
+                          <li key={event.id} id={`event-${event.id}`} className="event-item">
+                            <span className="event-time">
+                              {event.startTime.slice(11, 16)}–{event.endTime.slice(11, 16)}
                             </span>
-                          )}
-                          {isOwn && pendingDelete?.id === event.id && (
-                            <span className="event-actions">
-                              <span>Delete this event?</span>
-                              <button type="button" className="link-button" onClick={() => handleDelete(event)}>
-                                Yes, delete
-                              </button>
-                              <button type="button" className="link-button" onClick={() => setPendingDelete(null)}>
-                                Cancel
-                              </button>
-                            </span>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-            )
-          })}
-        </div>
+                            <span className="event-title">{event.title}</span>
+                            {isOwn && !formTarget && !pendingDelete && (
+                              <span className="event-actions">
+                                <button
+                                  type="button"
+                                  className="link-button"
+                                  onClick={() => {
+                                    setSaveError('')
+                                    setFormTarget(event)
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                                <button type="button" className="link-button" onClick={() => setPendingDelete(event)}>
+                                  Delete
+                                </button>
+                              </span>
+                            )}
+                            {isOwn && pendingDelete?.id === event.id && (
+                              <span className="event-actions">
+                                <span>Delete this event?</span>
+                                <button type="button" className="link-button" disabled={deleting} onClick={() => handleDelete(event)}>
+                                  Yes, delete
+                                </button>
+                                <button type="button" className="link-button" disabled={deleting} onClick={() => setPendingDelete(null)}>
+                                  Cancel
+                                </button>
+                              </span>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+          {!events.length && <p className="calendar-empty">No events scheduled this week.</p>}
+        </>
       )}
     </div>
   )

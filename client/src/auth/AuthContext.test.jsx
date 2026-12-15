@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { apiFetch, ApiError, TOKEN_STORAGE_KEY } from '../api/client.js'
 import { AuthProvider } from './AuthContext.jsx'
@@ -93,6 +93,20 @@ describe('apiFetch', () => {
 })
 
 describe('AuthProvider', () => {
+  it('ends an expired session on an authenticated request without waiting for a reload', async () => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, 'saved-jwt')
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ name: 'Ayşe', role: 'parent' }) })
+      .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ error: 'Expired' }) }))
+    render(<AuthProvider><AuthProbe /></AuthProvider>)
+    expect(await screen.findByText('Ayşe:parent')).toBeInTheDocument()
+    await act(async () => {
+      await expect(apiFetch('/api/children')).rejects.toMatchObject({ status: 401 })
+    })
+    expect(screen.getByText('guest')).toBeInTheDocument()
+    expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+  })
+
   it('restores the user from /api/auth/me when a valid token is stored', async () => {
     localStorage.setItem(TOKEN_STORAGE_KEY, 'saved-jwt')
     const fetchMock = vi.fn().mockResolvedValue({

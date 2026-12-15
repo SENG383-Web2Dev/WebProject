@@ -4,6 +4,7 @@ import {
   fetchDocumentFileRequest,
   uploadDocumentRequest,
 } from '../api/client.js'
+import { CloudUpload, Files, Download, Eye } from 'lucide-react'
 import { checkFile, formatUploadDate } from '../utils/documents.js'
 
 // The object URL of a viewed or downloaded file is freed after a minute
@@ -97,8 +98,16 @@ function DocumentList({ childId, title = 'Documents' }) {
     setOpeningId(document.id)
     setActionError('')
     // The tab is opened before the file is fetched, so the browser does not block it as a pop-up
-    const viewer = download ? null : window.open('', '_blank')
+    let viewer
     try {
+      if (!download) {
+        viewer = window.open('', '_blank')
+        if (!viewer) {
+          setActionError('Your browser blocked the preview. Allow pop-ups or use Download.')
+          return
+        }
+        viewer.opener = null
+      }
       const blob = await fetchDocumentFileRequest(document.id, { download })
       const url = URL.createObjectURL(blob)
       if (viewer) {
@@ -161,19 +170,19 @@ function DocumentList({ childId, title = 'Documents' }) {
                     type="button"
                     className="btn-secondary"
                     onClick={() => openDocument(document, false)}
-                    disabled={openingId === document.id}
+                    disabled={openingId !== null}
                     aria-label={`View ${document.fileName}`}
                   >
-                    View
+                    <Eye size={15} /> View
                   </button>
                   <button
                     type="button"
                     className="btn-secondary"
                     onClick={() => openDocument(document, true)}
-                    disabled={openingId === document.id}
+                    disabled={openingId !== null}
                     aria-label={`Download ${document.fileName}`}
                   >
-                    Download
+                    <Download size={15} /> Download
                   </button>
                 </td>
               </tr>
@@ -186,14 +195,15 @@ function DocumentList({ childId, title = 'Documents' }) {
 
   return (
     <div className="document-section">
-      <h2>{title}</h2>
+      <h2><Files /> {title}</h2>
 
       <form className="event-form document-upload" onSubmit={handleUpload} noValidate>
-        <h3>Upload a document</h3>
+        <h3><CloudUpload size={23} /> Upload a document</h3>
         <div className="form-field">
           <label htmlFor={`document-file-${childId}`}>File</label>
           <input
             id={`document-file-${childId}`}
+            disabled={uploading}
             ref={fileInputRef}
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
@@ -207,7 +217,7 @@ function DocumentList({ childId, title = 'Documents' }) {
           </p>
         )}
         <div className="event-form-actions">
-          <button type="submit" className="btn-primary" disabled={uploading || !file}>
+          <button type="submit" className="btn-primary" disabled={uploading || !file || Boolean(checkFile(file))}>
             {uploading ? 'Uploading...' : 'Upload'}
           </button>
         </div>

@@ -4,6 +4,7 @@ import {
   fetchChildObservationsRequest,
   updateObservationRequest,
 } from '../api/client.js'
+import { NotebookPen, Plus } from 'lucide-react'
 import { formatDayLabel } from '../utils/week.js'
 import ObservationForm from './ObservationForm.jsx'
 
@@ -13,7 +14,7 @@ import ObservationForm from './ObservationForm.jsx'
  * adds new ones and edits only their own. An edited observation is marked as "edited".
  * The child never sees this component (FR-M5-05).
  */
-function ObservationList({ childId, currentUserId, canWrite = false }) {
+function ObservationList({ childId, currentUserId, canWrite = false, onChange }) {
   const [observations, setObservations] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -76,6 +77,7 @@ function ObservationList({ childId, currentUserId, canWrite = false }) {
       }
       setEditing(null)
       setReloadKey((key) => key + 1)
+      onChange?.()
     } catch (error) {
       setSaveError(error.message || 'Could not save the observation.')
     } finally {
@@ -104,7 +106,7 @@ function ObservationList({ childId, currentUserId, canWrite = false }) {
           const isOwn = canWrite && observation.authorId !== null && observation.authorId === currentUserId
           if (editing === observation.id) {
             return (
-              <li key={observation.id}>
+              <li key={observation.id} id={`observation-${observation.id}`}>
                 <ObservationForm
                   initialObservation={observation}
                   submitting={saving}
@@ -138,13 +140,14 @@ function ObservationList({ childId, currentUserId, canWrite = false }) {
 
   return (
     <div className="observation-section">
-      <h2>Observations</h2>
-
-      {canWrite && editing === null && (
-        <button type="button" className="btn-secondary" onClick={() => openForm('new')}>
-          Add observation
-        </button>
-      )}
+      <div className="page-header">
+        <h2><NotebookPen /> Observations</h2>
+        {canWrite && editing === null && (
+          <button type="button" className="btn-secondary" onClick={() => openForm('new')}>
+            <Plus size={16} /> Add observation
+          </button>
+        )}
+      </div>
 
       {canWrite && editing === 'new' && (
         <ObservationForm

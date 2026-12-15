@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './config.js';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import bcrypt from 'bcryptjs';

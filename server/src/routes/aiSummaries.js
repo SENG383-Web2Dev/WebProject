@@ -2,9 +2,9 @@
 import { Router } from 'express';
 import { getDatabase } from '../db.js';
 import { requireRole } from '../middleware/auth.js';
-import { AiUnavailableError } from '../services/aiService.js';
+import { AiUnavailableError, isMockMode } from '../services/aiService.js';
 import { getWeekRange } from '../services/eventService.js';
-import { WEEK_ERROR, createSummary, getSummary } from '../services/summaryService.js';
+import { WEEK_ERROR, createSummary, getRecordAvailability, getSummary } from '../services/summaryService.js';
 
 const router = Router();
 
@@ -36,10 +36,18 @@ router.post('/children/:childId/ai-summaries', canUseSummaries, async (req, res,
 router.get('/children/:childId/ai-summaries', canUseSummaries, (req, res, next) => {
   try {
     const { week } = req.query;
-    if (!getWeekRange(week)) {
+    const range = getWeekRange(week);
+    if (!range) {
       return res.status(400).json({ error: WEEK_ERROR });
     }
     const summary = getSummary(getDatabase(), req.child.id, req.user.role, week);
+    if (req.query.overview === '1') {
+      return res.json({
+        summary,
+        demo: isMockMode(),
+        ...getRecordAvailability(getDatabase(), req.child.id, range),
+      });
+    }
     if (!summary) {
       return res.status(404).json({ error: 'No AI summary has been generated for this week yet.' });
     }

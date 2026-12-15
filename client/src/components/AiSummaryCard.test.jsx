@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import { TOKEN_STORAGE_KEY } from '../api/client.js'
 import AiSummaryCard from './AiSummaryCard.jsx'
 
@@ -12,7 +12,7 @@ function jsonResponse(body, status = 200) {
   })
 }
 
-const NOT_FOUND = { error: 'No AI summary has been generated for this week yet.' }
+const OVERVIEW = { summary: null, recordCount: 4, latestDate: '2026-11-18', demo: false }
 
 // Same shape as GET and POST /api/children/:childId/ai-summaries (WEB-62)
 const SUMMARY = {
@@ -43,14 +43,38 @@ afterEach(() => {
 })
 
 describe('AiSummaryCard (M8)', () => {
+  it('opens an available week without submitting an empty or automatic AI request', async () => {
+    const fetchMock = vi.fn(url => jsonResponse(url.endsWith('2026-11-16') ? OVERVIEW
+      : { ...OVERVIEW, recordCount: 0 }))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<AiSummaryCard childId={1} initialWeek="2026-12-14" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'View week of Mon 16 Nov' }))
+    expect(await screen.findByRole('button', { name: 'Get AI summary' })).toBeEnabled()
+    expect(fetchMock.mock.calls.every(([, options]) => !options.method)).toBe(true)
+  })
+
+  it('ignores an answer that arrives after changing weeks', async () => {
+    const pending = Promise.withResolvers()
+    vi.stubGlobal('fetch', vi.fn((url, options) => options.method === 'POST'
+      ? pending.promise : jsonResponse(OVERVIEW)))
+
+    render(<AiSummaryCard childId={1} initialWeek="2026-11-16" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Get AI summary' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('button', { name: 'Get AI summary' })).toBeEnabled()
+    await act(async () => pending.resolve(await jsonResponse(SUMMARY, 201)))
+    expect(screen.queryByText('AI-generated')).not.toBeInTheDocument()
+    expect(screen.getByText('No AI summary for this week yet.')).toBeInTheDocument()
+  })
+
   it('shows the stored summary with the AI-generated label and links to its sources (FR-M8-04, FR-M8-05)', async () => {
-    const fetchMock = vi.fn(() => jsonResponse(SUMMARY))
+    const fetchMock = vi.fn(() => jsonResponse({ ...OVERVIEW, summary: SUMMARY }))
     vi.stubGlobal('fetch', fetchMock)
 
     render(<AiSummaryCard childId={1} initialWeek="2026-11-16" />)
 
     const article = await screen.findByRole('article', { name: 'AI summary' })
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/children/1/ai-summaries?week=2026-11-16')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/children/1/ai-summaries?overview=1&week=2026-11-16')
     expect(within(article).getByText('AI-generated')).toBeInTheDocument()
     expect(within(article).getByText(/Deniz finished the puzzle\./)).toBeInTheDocument()
 
@@ -67,7 +91,7 @@ describe('AiSummaryCard (M8)', () => {
 
   it('requests a summary for the selected week when none is stored yet (FR-M8-01)', async () => {
     const fetchMock = vi.fn((url, options = {}) =>
-      options.method === 'POST' ? jsonResponse(SUMMARY, 201) : jsonResponse(NOT_FOUND, 404)
+      options.method === 'POST' ? jsonResponse(SUMMARY, 201) : jsonResponse(OVERVIEW)
     )
     vi.stubGlobal('fetch', fetchMock)
 
@@ -90,7 +114,7 @@ describe('AiSummaryCard (M8)', () => {
       vi.fn((url, options = {}) =>
         options.method === 'POST'
           ? jsonResponse({ error: 'AI summary is not available right now. Please try again later.' }, 503)
-          : jsonResponse(NOT_FOUND, 404)
+          : jsonResponse(OVERVIEW)
       )
     )
 
@@ -110,7 +134,7 @@ describe('AiSummaryCard (M8)', () => {
       vi.fn((url, options = {}) =>
         options.method === 'POST'
           ? jsonResponse({ error: 'AI summary is not available right now. Please try again later.' }, 503)
-          : jsonResponse(SUMMARY)
+          : jsonResponse({ ...OVERVIEW, summary: SUMMARY })
       )
     )
 
@@ -127,7 +151,7 @@ describe('AiSummaryCard (M8)', () => {
       vi.fn((url, options = {}) =>
         options.method === 'POST'
           ? jsonResponse({ error: 'There are no tasks, events or observations in this week to summarize.' }, 400)
-          : jsonResponse(NOT_FOUND, 404)
+          : jsonResponse(OVERVIEW)
       )
     )
 
@@ -140,7 +164,7 @@ describe('AiSummaryCard (M8)', () => {
   })
 
   it('loads the summary of another week from the week buttons', async () => {
-    const fetchMock = vi.fn((url) => (url.endsWith('2026-11-16') ? jsonResponse(SUMMARY) : jsonResponse(NOT_FOUND, 404)))
+    const fetchMock = vi.fn((url) => (url.endsWith('2026-11-16') ? jsonResponse({ ...OVERVIEW, summary: SUMMARY }) : jsonResponse(OVERVIEW)))
     vi.stubGlobal('fetch', fetchMock)
 
     render(<AiSummaryCard childId={1} initialWeek="2026-11-23" />)
@@ -149,7 +173,7 @@ describe('AiSummaryCard (M8)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
 
     expect(await screen.findByText('AI-generated')).toBeInTheDocument()
-    expect(fetchMock.mock.calls.at(-1)[0]).toBe('/api/children/1/ai-summaries?week=2026-11-16')
+    expect(fetchMock.mock.calls.at(-1)[0]).toBe('/api/children/1/ai-summaries?overview=1&week=2026-11-16')
   })
 
   it('shows a clear message when the user may not see the summary', async () => {
