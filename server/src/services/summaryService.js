@@ -3,6 +3,7 @@
 import { HttpError } from '../utils/httpError.js';
 import { getWeekRange, listEventsForWeek } from './eventService.js';
 import { generateSummary } from './aiService.js';
+import { verifyChildAccess } from './linkService.js';
 import { PARENT_INSTRUCTIONS } from '../prompts/parentPrompt.js';
 import { SPECIALIST_INSTRUCTIONS } from '../prompts/specialistPrompt.js';
 
@@ -14,6 +15,19 @@ export const NO_RECORDS_ERROR = 'There are no tasks, events or observations in t
 
 // A separate prompt for each role (FR-M8-02)
 const INSTRUCTIONS = { parent: PARENT_INSTRUCTIONS, specialist: SPECIALIST_INSTRUCTIONS };
+
+// The UI can offer a week with records instead of submitting a request known to fail.
+// Only dates are needed for the preview. Never send a prompt on GET.
+export function getRecordAvailability(db, childId, range) {
+  const row = db.prepare(`
+    SELECT count(*) FILTER (WHERE day >= ? AND day < ?) AS count, max(day) AS latestDate
+    FROM (
+      SELECT due_date AS day FROM tasks WHERE child_id = ?
+      UNION ALL SELECT substr(start_time, 1, 10) FROM events WHERE child_id = ?
+      UNION ALL SELECT observed_on FROM observations WHERE child_id = ?
+    )`).get(range.from.slice(0, 10), range.to.slice(0, 10), childId, childId, childId);
+  return { recordCount: row.count, latestDate: row.latestDate };
+}
 
 // "2026-11-16" -> "2026-11-22", the Sunday of the week
 function lastDayOfWeek(range) {
@@ -201,6 +215,9 @@ export async function createSummary(db, { child, user, week }) {
   }
 
   const summaryText = await generateSummary(buildPrompt(user.role, child.name, records));
+
+  // The parent may have unlinked a specialist while Gemini was answering.
+  verifyChildAccess(db, user, child.id);
 
   db.prepare(
     `INSERT INTO ai_summaries (child_id, requested_by, role, week_start, summary_text, source_refs)

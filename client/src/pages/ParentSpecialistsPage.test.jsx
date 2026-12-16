@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { TOKEN_STORAGE_KEY } from '../api/client.js'
 import ParentSpecialistsPage from './ParentSpecialistsPage.jsx'
@@ -219,7 +219,7 @@ describe('ParentSpecialistsPage (FR-M2-01..04)', () => {
     // Re-open confirmation and confirm Unlink -> sends DELETE and removes row
     fireEvent.click(screen.getByRole('button', { name: 'Unlink Zeynep Arslan' }))
     const dialog = screen.getByRole('dialog')
-    const confirmButton = dialog.querySelector('.modal-actions .btn-primary')
+    const confirmButton = within(dialog).getByRole('button', { name: 'Unlink' })
     fireEvent.click(confirmButton)
 
     await waitFor(() => {

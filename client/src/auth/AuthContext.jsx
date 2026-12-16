@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
+  SESSION_EXPIRED,
+  TOKEN_STORAGE_KEY,
   clearStoredToken,
   fetchMeRequest,
   getStoredToken,
@@ -16,6 +18,29 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => getStoredToken())
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(() => Boolean(getStoredToken()))
+
+  useEffect(() => {
+    function expireSession() {
+      clearStoredToken()
+      setToken(null)
+      setUser(null)
+      setLoading(false)
+    }
+
+    // A different tab may have logged out or switched accounts.
+    function syncSession(event) {
+      if (event.key === TOKEN_STORAGE_KEY || event.key === null) {
+        window.location.reload()
+      }
+    }
+
+    window.addEventListener(SESSION_EXPIRED, expireSession)
+    window.addEventListener('storage', syncSession)
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED, expireSession)
+      window.removeEventListener('storage', syncSession)
+    }
+  }, [])
 
   useEffect(() => {
     if (!getStoredToken()) {

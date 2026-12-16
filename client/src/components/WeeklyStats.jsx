@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchChildStatsRequest } from '../api/client.js'
-import { addDays, formatWeekRange, getWeekStart } from '../utils/week.js'
+import { ChartNoAxesCombined, CalendarArrowUp } from 'lucide-react'
+import WeekNav from './WeekNav.jsx'
+import { formatWeekRange, getWeekStart } from '../utils/week.js'
 
 // 0.25 -> "25%"
 function formatRate(rate) {
@@ -12,8 +14,10 @@ function formatRate(rate) {
  * Shows the completion rate of the tasks due in the selected week, in total and by development area.
  * `refreshKey` lets the page reload the numbers, for example after a new task is assigned.
  */
-function WeeklyStats({ childId, initialWeek, refreshKey = 0 }) {
-  const [week, setWeek] = useState(() => initialWeek || getWeekStart())
+function WeeklyStats({ childId, initialWeek, refreshKey = 0, week: selectedWeek, onWeekChange, latestWeek }) {
+  const [localWeek, setLocalWeek] = useState(() => initialWeek || getWeekStart())
+  const week = selectedWeek ?? localWeek
+  const setWeek = onWeekChange ?? setLocalWeek
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -67,13 +71,23 @@ function WeeklyStats({ childId, initialWeek, refreshKey = 0 }) {
     }
     // The API gives a null rate when no tasks are due in the week (FR-M7-04)
     if (!stats || stats.total.rate === null) {
-      return <p className="card-text">No tasks this week</p>
+      return (
+        <div className="stats-empty">
+          <CalendarArrowUp size={30} />
+          <p>No tasks this week</p>
+          {latestWeek && latestWeek !== week && (
+            <button type="button" className="link-button" onClick={() => setWeek(latestWeek)}>
+              View tasks for {formatWeekRange(latestWeek)}
+            </button>
+          )}
+        </div>
+      )
     }
 
     return (
       <>
         <p className="stats-total">
-          <span className="stats-total-rate">{formatRate(stats.total.rate)}</span>
+          <span className="stats-total-rate" style={{ '--rate': formatRate(stats.total.rate) }}>{formatRate(stats.total.rate)}</span>
           <span className="card-text">
             of the tasks due this week are done ({stats.total.done} of {stats.total.due})
           </span>
@@ -115,18 +129,8 @@ function WeeklyStats({ childId, initialWeek, refreshKey = 0 }) {
   return (
     <div className="weekly-stats">
       <div className="page-header">
-        <h2>Weekly Statistics</h2>
-        <div className="week-nav">
-          <button type="button" className="btn-secondary" onClick={() => setWeek(addDays(week, -7))}>
-            Previous
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => setWeek(getWeekStart())}>
-            This week
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => setWeek(addDays(week, 7))}>
-            Next
-          </button>
-        </div>
+        <h2><ChartNoAxesCombined /> Weekly Statistics</h2>
+        {!selectedWeek && <WeekNav week={week} onChange={setWeek} />}
       </div>
 
       <p className="week-range" aria-live="polite">

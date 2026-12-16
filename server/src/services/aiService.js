@@ -11,9 +11,7 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const REQUEST_TIMEOUT_MS = 30000;
 
 export const MOCK_SUMMARY =
-  'Mock summary (the AI service was not called). It stands in for the AI answer in tests and demos. ' +
-  'The records of this week that a real summary would describe are listed below; open each one to see it. ' +
-  'A summary only describes the records; it does not give a diagnosis or suggest a treatment.';
+  'Demo mode is on. Gemini was not called. Explore this week’s records below.';
 
 export const AI_UNAVAILABLE_MESSAGE = 'AI summary is not available right now. Please try again later.';
 
@@ -27,7 +25,7 @@ export class AiUnavailableError extends HttpError {
 }
 
 export function isMockMode(env = process.env) {
-  return env.AI_MOCK === 'true';
+  return env.AI_MOCK?.trim().toLowerCase() === 'true';
 }
 
 // The text of the first answer. Parts marked as the model's own reasoning (thought) are skipped.
@@ -55,11 +53,11 @@ export async function generateSummary({ instructions, text }, { env = process.en
     return MOCK_SUMMARY;
   }
 
-  const apiKey = env.GEMINI_API_KEY;
+  const apiKey = env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new AiUnavailableError('GEMINI_API_KEY is not set');
   }
-  const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const model = env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 
   let response;
   try {

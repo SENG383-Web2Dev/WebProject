@@ -9,6 +9,7 @@ import TaskList from '../components/TaskList.jsx'
  */
 function ChildHomePage() {
   const { user } = useAuth()
+  const [tasks, setTasks] = useState([])
   const [childProfileId, setChildProfileId] = useState(user?.childProfileId ?? null)
   const [loadingProfile, setLoadingProfile] = useState(!user?.childProfileId)
   const [profileError, setProfileError] = useState('')
@@ -43,12 +44,10 @@ function ChildHomePage() {
   }, [user?.childProfileId])
 
   return (
-    <section className="page-container">
-      <div className="page-header">
-        <div>
-          <h1>My Week</h1>
-          <p className="page-subtitle">Hi, {user?.name}. Here is your plan for the week.</p>
-        </div>
+    <section className="page-container child-home">
+      <div className="page-hero">
+        <h1>My Week</h1>
+        <p>Hi, {user?.name}! Here is your plan for the week.</p>
       </div>
 
       <div className="page-card">
@@ -59,7 +58,7 @@ function ChildHomePage() {
             {profileError}
           </p>
         ) : childProfileId ? (
-          <WeeklySchedule childId={childProfileId} currentUserId={user?.id} canEdit={false} />
+          <WeeklySchedule childId={childProfileId} currentUserId={user?.id} tasks={tasks} />
         ) : (
           <>
             <h2>Weekly Schedule</h2>
@@ -72,7 +71,7 @@ function ChildHomePage() {
         {loadingProfile ? (
           <p className="card-text">Loading...</p>
         ) : childProfileId ? (
-          <TaskList childId={childProfileId} canMarkDone title="My Tasks" />
+          <TaskList childId={childProfileId} canMarkDone title="My Tasks" onTasksLoaded={setTasks} />
         ) : (
           <>
             <h2>My Tasks</h2>

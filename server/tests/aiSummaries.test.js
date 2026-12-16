@@ -307,6 +307,18 @@ describe('AI summary API in mock mode (M8, Flow 3)', () => {
       .set('Authorization', `Bearer ${user.token}`);
   }
 
+  it('shows available records only for the selected child before a summary exists', async () => {
+    addTask(db, { childId: otherChild.id, title: 'Private', dueDate: '2027-01-01' });
+    const path = `/api/children/${child.id}/ai-summaries?overview=1&week=`;
+    const overview = (user, week) => request(app).get(path + week).set('Authorization', `Bearer ${user.token}`);
+    const res = await overview(linkedSpecialist, WEEK);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ summary: null, demo: true, recordCount: 4, latestDate: '2026-11-24' });
+    expect((await overview(parent, '2026-11-30')).body.recordCount).toBe(0);
+    expect((await overview(formerSpecialist, WEEK)).status).toBe(403);
+    expect((await overview(childAccount, WEEK)).status).toBe(403);
+  });
+
   const EXPECTED_SOURCES = () => [
     { type: 'task', id: taskIds[0], title: 'Finish a puzzle', date: '2026-11-17' },
     { type: 'task', id: taskIds[1], title: 'Read a book', date: '2026-11-18' },
@@ -505,6 +517,19 @@ describe('AI summary API with a fake Gemini', () => {
       json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }),
     });
   }
+
+  it('does not save or return a reply if the specialist was unlinked during generation', async () => {
+    fakeGemini('Private summary').mockImplementationOnce(async () => {
+      db.prepare('UPDATE specialist_links SET active = 0 WHERE specialist_id = ?').run(specialist.id);
+      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'Private summary' }] } }] }) };
+    });
+    const response = await request(app)
+      .post(`/api/children/${child.id}/ai-summaries`)
+      .set('Authorization', `Bearer ${specialist.token}`)
+      .send({ week: WEEK });
+    expect(response.status).toBe(403);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM ai_summaries').get().n).toBe(0);
+  });
 
   it.each([
     ['parent', () => parent, PARENT_INSTRUCTIONS],

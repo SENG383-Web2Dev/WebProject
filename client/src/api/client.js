@@ -1,3 +1,4 @@
+export const SESSION_EXPIRED = 'session-expired'
 export const TOKEN_STORAGE_KEY = 'auth_token'
 
 export const SPECIALIST_TYPES = [
@@ -29,6 +30,23 @@ export function setStoredToken(token) {
 
 export function clearStoredToken() {
   localStorage.removeItem(TOKEN_STORAGE_KEY)
+  sessionStorage.removeItem('parent_child')
+}
+
+async function sendRequest(path, options) {
+  let response
+  try {
+    response = await fetch(path, options)
+  } catch (error) {
+    if (error.name === 'AbortError') throw error
+    throw new ApiError(0, 'Could not reach the server. Check your connection and try again.')
+  }
+
+  const token = getStoredToken()
+  if (response.status === 401 && token && options.headers.Authorization === `Bearer ${token}`) {
+    window.dispatchEvent(new Event(SESSION_EXPIRED))
+  }
+  return response
 }
 
 /**
@@ -57,7 +75,7 @@ export async function apiFetch(path, options = {}) {
     headers['Content-Type'] = 'application/json'
   }
 
-  const response = await fetch(path, {
+  const response = await sendRequest(path, {
     ...rest,
     headers,
     body: preparedBody,
@@ -178,7 +196,7 @@ export function fetchChildStatsRequest(childId, week) {
 
 // M8 AI summary (WEB-63)
 export function fetchAiSummaryRequest(childId, week) {
-  return apiFetch(`/api/children/${childId}/ai-summaries?week=${encodeURIComponent(week)}`)
+  return apiFetch(`/api/children/${childId}/ai-summaries?overview=1&week=${encodeURIComponent(week)}`)
 }
 
 export function createAiSummaryRequest(childId, week) {
@@ -232,7 +250,7 @@ export async function fetchDocumentFileRequest(documentId, { download = false } 
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
-  const response = await fetch(`/api/documents/${documentId}${download ? '?download=1' : ''}`, { headers })
+  const response = await sendRequest(`/api/documents/${documentId}${download ? '?download=1' : ''}`, { headers })
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`
     try {

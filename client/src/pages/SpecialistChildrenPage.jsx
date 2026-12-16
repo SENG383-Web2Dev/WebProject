@@ -1,204 +1,83 @@
 import { useEffect, useState } from 'react'
+import { Check, UserRound } from 'lucide-react'
 import { useAuth } from '../auth/useAuth.js'
 import { fetchChildProfileRequest, fetchSpecialistChildrenRequest } from '../api/client.js'
-import WeeklySchedule from '../components/WeeklySchedule.jsx'
-import TaskList from '../components/TaskList.jsx'
-import WeeklyStats from '../components/WeeklyStats.jsx'
-import AiSummaryCard from '../components/AiSummaryCard.jsx'
-import ObservationList from '../components/ObservationList.jsx'
-import DocumentList from '../components/DocumentList.jsx'
+import ChildWorkspace from '../components/ChildWorkspace.jsx'
 
-/**
- * Specialist home workspace displaying the children actively linked to this specialist (FR-M2-05, FR-M2-06).
- */
-function SpecialistChildrenPage() {
-  const { user } = useAuth()
-  const [children, setChildren] = useState([])
-  const [selectedChildId, setSelectedChildId] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [listError, setListError] = useState('')
-
-  const [childProfile, setChildProfile] = useState(null)
-  const [loadingProfile, setLoadingProfile] = useState(false)
-  const [accessError, setAccessError] = useState('')
-  const [statsRefreshKey, setStatsRefreshKey] = useState(0)
+// Mount the workspace only after access for this selection has been confirmed.
+function LinkedChild({ child, user }) {
+  const [profile, setProfile] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let ignore = false
-
-    async function loadLinkedChildren() {
-      setLoading(true)
-      setListError('')
-      try {
-        const data = await fetchSpecialistChildrenRequest()
+    fetchChildProfileRequest(child.id)
+      .then(data => { if (!ignore) setProfile(data) })
+      .catch(err => {
         if (!ignore) {
-          setChildren(data)
-          setSelectedChildId(data[0]?.id ?? null)
+          setError(err.status === 403 ? 'You no longer have access to this child.'
+            : err.message || 'Could not load child profile.')
         }
-      } catch (error) {
-        if (!ignore) {
-          setListError(error.message || 'Could not load linked children.')
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false)
-        }
-      }
-    }
+      })
+    return () => { ignore = true }
+  }, [child.id])
 
-    loadLinkedChildren()
-    return () => {
-      ignore = true
-    }
-  }, [])
+  if (error) return <p className="alert-error" role="alert">{error}</p>
+  if (!profile) return <p className="page-card">Loading child workspace...</p>
 
-  useEffect(() => {
-    if (!selectedChildId) {
-      return
-    }
-
-    let ignore = false
-
-    async function loadChildProfile() {
-      setLoadingProfile(true)
-      setAccessError('')
-      try {
-        const profile = await fetchChildProfileRequest(selectedChildId)
-        if (!ignore) {
-          setChildProfile(profile)
-        }
-      } catch (error) {
-        if (!ignore) {
-          setChildProfile(null)
-          if (error.status === 403) {
-            setAccessError('You no longer have access to this child.')
-          } else {
-            setAccessError(error.message || 'Could not load child profile.')
-          }
-        }
-      } finally {
-        if (!ignore) {
-          setLoadingProfile(false)
-        }
-      }
-    }
-
-    loadChildProfile()
-    return () => {
-      ignore = true
-    }
-  }, [selectedChildId])
-
-  const selectedSummary = children.find((child) => child.id === selectedChildId) || null
-
+  const birthDate = profile.birthDate || child.birthDate
   return (
-    <section className="page-container">
-      <div className="page-header">
-        <div>
-          <h1>My Children</h1>
-          <p className="page-subtitle">Signed in as {user?.name}.</p>
-        </div>
+    <>
+      <div className="child-details">
+        <h2>{profile.name}</h2>
+        <span>Parent: {child.parentName}</span>
+        {birthDate && <span>Birth date: {birthDate}</span>}
       </div>
-
-      {listError && (
-        <p className="alert-error" role="alert">
-          {listError}
-        </p>
-      )}
-
-      {loading ? (
-        <div className="page-card">
-          <p className="card-text">Loading linked children...</p>
-        </div>
-      ) : children.length === 0 ? (
-        <div className="page-card">
-          <h2>Linked Children</h2>
-          <p className="card-text">No children are currently linked to your account.</p>
-        </div>
-      ) : (
-        <div className="specialist-layout">
-          <aside className="page-card child-sidebar" aria-label="Linked children">
-            <h2>Linked Children</h2>
-            <ul className="child-list">
-              {children.map((child) => {
-                const isSelected = child.id === selectedChildId
-                return (
-                  <li key={child.id}>
-                    <button
-                      type="button"
-                      className={
-                        isSelected
-                          ? 'child-select-btn child-select-btn-active'
-                          : 'child-select-btn'
-                      }
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setAccessError('')
-                        setSelectedChildId(child.id)
-                      }}
-                    >
-                      <span className="child-select-name">{child.name}</span>
-                      <span className="child-select-meta">
-                        {child.specialistType} · Parent: {child.parentName}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </aside>
-
-          <div className="page-card">
-            {accessError ? (
-              <p className="alert-error" role="alert">
-                {accessError}
-              </p>
-            ) : loadingProfile ? (
-              <p className="card-text">Loading child workspace...</p>
-            ) : selectedSummary ? (
-              <>
-                <div className="page-header">
-                  <h2>{childProfile?.name || selectedSummary.name}</h2>
-                  <span className="role-pill">{selectedSummary.specialistType}</span>
-                </div>
-                <div className="child-detail-meta">
-                  <span>Parent: {selectedSummary.parentName}</span>
-                  {(childProfile?.birthDate || selectedSummary.birthDate) && (
-                    <span>Birth date: {childProfile?.birthDate || selectedSummary.birthDate}</span>
-                  )}
-                </div>
-                <WeeklySchedule
-                  key={selectedSummary.id}
-                  childId={selectedSummary.id}
-                  currentUserId={user?.id}
-                  canEdit
-                />
-                <TaskList
-                  key={`tasks-${selectedSummary.id}`}
-                  childId={selectedSummary.id}
-                  canAssign
-                  onTaskAssigned={() => setStatsRefreshKey((key) => key + 1)}
-                />
-                <WeeklyStats
-                  key={`stats-${selectedSummary.id}`}
-                  childId={selectedSummary.id}
-                  refreshKey={statsRefreshKey}
-                />
-                <ObservationList
-                  key={`observations-${selectedSummary.id}`}
-                  childId={selectedSummary.id}
-                  currentUserId={user?.id}
-                  canWrite
-                />
-                <AiSummaryCard key={`ai-${selectedSummary.id}`} childId={selectedSummary.id} />
-                <DocumentList key={`documents-${selectedSummary.id}`} childId={selectedSummary.id} />
-              </>
-            ) : null}
-          </div>
-        </div>
-      )}
-    </section>
+      <ChildWorkspace childId={child.id} user={user} />
+    </>
   )
 }
 
-export default SpecialistChildrenPage
+export default function SpecialistChildrenPage() {
+  const { user } = useAuth()
+  const [children, setChildren] = useState([])
+  const [selected, setSelected] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let ignore = false
+    fetchSpecialistChildrenRequest()
+      .then(data => {
+        if (!ignore) {
+          setChildren(data)
+          setSelected(data[0])
+        }
+      })
+      .catch(err => { if (!ignore) setError(err.message || 'Could not load linked children.') })
+      .finally(() => { if (!ignore) setLoading(false) })
+    return () => { ignore = true }
+  }, [])
+
+  return (
+    <section className="page-container specialist-page">
+      <header className="page-hero">
+        <h1>My Children</h1>
+        <p>Signed in as {user.name}.</p>
+        <div className="child-list" role="group" aria-label="Linked children">
+          {children.map(child => (
+            <button key={child.id} type="button" aria-pressed={selected === child} onClick={() => setSelected(child)}>
+              <UserRound size={16} />
+              {child.name}
+              <span>{child.specialistType} <span className="visually-hidden">· Parent: {child.parentName}</span></span>
+              {selected === child && <Check size={16} />}
+            </button>
+          ))}
+        </div>
+      </header>
+      {error ? <p className="alert-error" role="alert">{error}</p>
+        : selected ? <LinkedChild key={selected.id} child={selected} user={user} />
+        : <p className="page-card">{loading ? 'Loading linked children...' : 'No children are currently linked to your account.'}</p>}
+    </section>
+  )
+}
