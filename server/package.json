@@ -29,7 +29,7 @@
     ],
     "coverageThreshold": {
       "global": {
-        "branches": 40
+        "branches": 60
       }
     }
   }

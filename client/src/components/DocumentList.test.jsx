@@ -180,6 +180,25 @@ describe('DocumentList (M6)', () => {
     await waitFor(() => expect(viewer.location.href).toBe('blob:report'))
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/documents/2')).toBe(true)
   })
+
+  it('closes the new tab and shows the server message when a document cannot be opened', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url) =>
+        url.startsWith('/api/documents/')
+          ? jsonResponse({ error: 'The file of this document is missing' }, 404)
+          : jsonResponse(DOCUMENTS)
+      )
+    )
+    const viewer = { location: { href: '' }, close: vi.fn() }
+    vi.spyOn(window, 'open').mockReturnValue(viewer)
+    render(<DocumentList childId={1} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'View school-report-nov.pdf' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The file of this document is missing')
+    expect(viewer.close).toHaveBeenCalled()
+  })
 })
 
 describe('checkFile (M6)', () => {

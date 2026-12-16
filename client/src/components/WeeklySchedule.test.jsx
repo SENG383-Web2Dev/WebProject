@@ -139,6 +139,77 @@ describe('WeeklySchedule (M3)', () => {
     expect(fetchMock.mock.calls.some(([url, options]) => url === '/api/events/1' && options?.method === 'DELETE')).toBe(true)
   })
 
+  it('keeps an own event when the delete is cancelled', async () => {
+    const fetchMock = vi.fn(() => jsonResponse(EVENTS))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<WeeklySchedule childId={1} currentUserId={10} canEdit initialWeek={WEEK} />)
+
+    await screen.findByText('Swimming')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByText('Delete this event?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('Delete this event?')).toBeNull()
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
+  })
+
+  it('shows the server message and keeps the event when deleting fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url, options = {}) =>
+        options.method === 'DELETE' ? jsonResponse({ error: 'Event not found' }, 404) : jsonResponse(EVENTS)
+      )
+    )
+    render(<WeeklySchedule childId={1} currentUserId={10} canEdit initialWeek={WEEK} />)
+
+    await screen.findByText('Swimming')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Event not found')
+    expect(screen.getByText('Swimming')).toBeInTheDocument()
+  })
+
+  it('edits an own event with PUT (FR-M3-05)', async () => {
+    const fetchMock = vi.fn((url, options = {}) =>
+      options.method === 'PUT' ? jsonResponse({ ...EVENTS[0], title: 'Swimming lesson' }) : jsonResponse(EVENTS)
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    render(<WeeklySchedule childId={1} currentUserId={10} canEdit initialWeek={WEEK} />)
+
+    await screen.findByText('Swimming')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Swimming lesson' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByRole('button', { name: 'Add event' })
+    const put = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')
+    expect(put[0]).toBe('/api/events/1')
+    expect(JSON.parse(put[1].body)).toEqual({
+      title: 'Swimming lesson',
+      startTime: '2026-11-10T14:00',
+      endTime: '2026-11-10T15:00',
+    })
+  })
+
+  it('keeps the form open with the server message when saving fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url, options = {}) =>
+        options.method === 'POST' ? jsonResponse({ error: 'Internal server error' }, 500) : jsonResponse([])
+      )
+    )
+    render(<WeeklySchedule childId={1} currentUserId={10} canEdit initialWeek={WEEK} />)
+
+    await screen.findAllByText('No events')
+    fireEvent.click(screen.getByRole('button', { name: 'Add event' }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Piano' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error')
+    expect(screen.getByLabelText('Title')).toHaveValue('Piano')
+  })
+
   it('shows an access message on 403', async () => {
     vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ error: 'You do not have access to this child.' }, 403)))
     render(<WeeklySchedule childId={1} currentUserId={10} canEdit initialWeek={WEEK} />)
@@ -167,6 +238,18 @@ describe('EventForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Title is required.')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('requires a date', () => {
+    const onSubmit = vi.fn()
+    render(<EventForm defaultDate={WEEK} onSubmit={onSubmit} onCancel={vi.fn()} />)
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Swimming' } })
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Date, start time and end time are required.')
     expect(onSubmit).not.toHaveBeenCalled()
   })
 

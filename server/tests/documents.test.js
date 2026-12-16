@@ -36,6 +36,8 @@ describe('documentService rules', () => {
     expect(detectFileType(file('notes.txt', 'text/plain', Buffer.from('hello')))).toBeNull();
     // A text file renamed to .pdf: the name and type say PDF, the content does not
     expect(detectFileType(file('fake.pdf', 'application/pdf', Buffer.from('hello')))).toBeNull();
+    // A PDF without a file extension
+    expect(detectFileType(file('report', 'application/pdf', PDF))).toBeNull();
     // A PNG uploaded with a .pdf name
     expect(detectFileType(file('image.pdf', 'application/pdf', PNG))).toBeNull();
   });
@@ -256,6 +258,16 @@ describe('Documents API (M6)', () => {
       await upload(users.parent);
       const res = await list(users.parent);
       expect(res.body.map((d) => d.fileName)).toEqual(['school-report.pdf']);
+    });
+
+    it('keeps a document without an uploader when the account of the uploader is deleted', async () => {
+      await upload(users.teacher);
+      db.prepare('DELETE FROM users WHERE id = ?').run(users.teacher.id);
+
+      const res = await list(users.parent);
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0]).toMatchObject({ fileName: 'school-report.pdf', uploadedBy: null });
     });
   });
 

@@ -15,9 +15,10 @@ import { requireChildAccess } from './middleware/childAccess.js';
 
 const app = express();
 
+// 300 requests in 15 minutes; API_RATE_LIMIT changes it (the E2E tests send more, all from one address)
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 300,
+  limit: Number(process.env.API_RATE_LIMIT) || 300,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: 'Too many API requests. Please try again later.' },

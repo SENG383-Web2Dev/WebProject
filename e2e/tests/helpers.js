@@ -36,6 +36,27 @@ export async function apiStatuses(page, paths) {
   }, paths)
 }
 
+// The id of the logged-in child's own profile, for API requests about that child
+export async function ownChildProfileId(page) {
+  return page.evaluate(async () => {
+    const response = await fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${localStorage.getItem('auth_token')}` },
+    })
+    return (await response.json()).childProfileId
+  })
+}
+
+// Opens a second browser session (like another person on another computer) and logs in there
+export async function loginInNewSession(browser, baseURL, user, { now } = {}) {
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  if (now) {
+    await page.clock.setFixedTime(now)
+  }
+  await login(page, user)
+  return page
+}
+
 // Logs in through the login page and waits for the role's home page
 export async function login(page, user, password = SEED_PASSWORD) {
   await page.goto('/login')

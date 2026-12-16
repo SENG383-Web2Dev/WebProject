@@ -140,4 +140,24 @@ describe('LoginPage', () => {
       expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe(`jwt-${role}`)
     }
   )
+
+  it('opens the home page of the role when the user is already logged in', async () => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, 'parent-jwt')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => ({ id: 1, name: 'Ayşe Demir', email: 'ayse.demir@example.com', role: 'parent' }),
+        })
+      )
+    )
+
+    renderLogin()
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading session...')
+    expect(await screen.findByRole('heading', { name: 'Parent Dashboard' })).toBeInTheDocument()
+  })
 })

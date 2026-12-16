@@ -251,6 +251,12 @@ describe('Child access guard (FR-M2-06, WEB-41)', () => {
         .set('Authorization', `Bearer ${parentA.token}`);
       expect(invalidId.status).toBe(400);
 
+      // Too large to be a safe integer
+      const tooLarge = await request(app)
+        .get('/api/children/99999999999999999999')
+        .set('Authorization', `Bearer ${parentA.token}`);
+      expect(tooLarge.status).toBe(400);
+
       const missing = await request(app)
         .get('/api/children/9999')
         .set('Authorization', `Bearer ${parentA.token}`);

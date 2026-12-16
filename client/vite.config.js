@@ -19,8 +19,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{js,jsx}'],
       exclude: ['src/**/*.test.{js,jsx}', 'src/setupTests.js', 'src/main.jsx'],
-      // NFR-05: branch coverage at least 40% at v0.2; the run fails below it
-      thresholds: { branches: 40 },
+      // NFR-05: branch coverage at least 60% at v1.0; the run fails below it
+      thresholds: { branches: 60 },
     },
   },
 })

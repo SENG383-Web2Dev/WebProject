@@ -32,7 +32,9 @@ test('navigation, pages and seed tables fit mobile, tablet and desktop widths', 
       await checkLayout('dark')
       await page.emulateMedia({ colorScheme: 'light' })
       await page.goto('/parent/documents')
-      await expect(page.getByText('No documents uploaded yet.')).toBeVisible()
+      // documents.spec.js may already have uploaded a file to the shared E2E database, so wait until
+      // the list has loaded, empty or not
+      await expect(page.locator('.document-section')).toContainText(/No documents uploaded yet\.|Download/)
       await checkLayout('documents')
       await page.goto('/parent/specialists')
       await expect(page.getByText('Mehmet Kaya')).toBeVisible()

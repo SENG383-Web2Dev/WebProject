@@ -264,4 +264,55 @@ describe('ParentSpecialistsPage (FR-M2-01..04)', () => {
     expect(await screen.findByText('Zeynep Arslan')).toBeInTheDocument()
     expect(screen.queryByText('Mehmet Kaya')).not.toBeInTheDocument()
   })
+
+  it('keeps the specialist in the list and shows the server message when unlinking fails', async () => {
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url === '/api/children') {
+        return jsonResponse(SAMPLE_CHILDREN)
+      }
+      if (options.method === 'DELETE') {
+        return jsonResponse({ error: 'Internal server error' }, 500)
+      }
+      return jsonResponse(SAMPLE_SPECIALISTS)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlink Zeynep Arslan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Zeynep Arslan')).toBeInTheDocument()
+  })
+
+  it('shows the server message when the linked specialists cannot be loaded', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url) =>
+        url === '/api/children' ? jsonResponse(SAMPLE_CHILDREN) : jsonResponse({ error: 'Internal server error' }, 500)
+      )
+    )
+
+    renderPage()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error')
+  })
+
+  it('shows a message and no link form when the account has no child profile', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => jsonResponse([])))
+
+    renderPage()
+
+    expect(await screen.findByText('No child profiles found for your account.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Link' })).not.toBeInTheDocument()
+  })
+
+  it('shows the server message when the children cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ error: 'Internal server error' }, 500)))
+
+    renderPage()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error')
+  })
 })
