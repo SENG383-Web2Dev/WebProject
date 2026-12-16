@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const serverDir = fileURLToPath(new URL('../../server/', import.meta.url))
-const dbPath = path.join(serverDir, 'data', 'e2e.db')
+const dbPath = path.join(serverDir, 'data', process.argv.includes('--performance') ? 'performance.db' : 'e2e.db')
 const uploadDir = path.join(serverDir, 'uploads', 'e2e')
 
 // Remove the database of the previous run (SQLite may also leave -wal and -shm files)
@@ -28,6 +28,5 @@ process.env.API_RATE_LIMIT = '5000'
 
 execFileSync(process.execPath, ['src/seed.js'], { cwd: serverDir, env: process.env, stdio: 'inherit' })
 
-// Same as `npm start` in server/: server.js reads server/.env (if any) from the working directory
-process.chdir(serverDir)
+// Launch from outside server/ to also exercise .env and data path resolution.
 await import(new URL('../../server/src/server.js', import.meta.url).href)

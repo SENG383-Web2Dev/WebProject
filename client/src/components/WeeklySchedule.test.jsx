@@ -110,6 +110,20 @@ describe('WeeklySchedule (M3)', () => {
     await waitFor(() => expect(fetchMock.mock.calls.filter(([, options]) => !options?.method || options.method === 'GET').length).toBeGreaterThanOrEqual(2))
   })
 
+  it('shows the saved week when a new event is scheduled outside the displayed week', async () => {
+    vi.stubGlobal('fetch', vi.fn((url, options) => options.method === 'POST'
+      ? jsonResponse({ id: 1 }, 201)
+      : jsonResponse(url.endsWith('2026-11-09') ? EVENTS : [])))
+    render(<WeeklySchedule childId={1} currentUserId={10} canEdit initialWeek="2026-11-16" />)
+    await screen.findAllByText('No events')
+    fireEvent.click(screen.getByRole('button', { name: 'Add event' }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Swimming' } })
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Swimming')).toBeInTheDocument()
+    expect(screen.getByText('9 Nov 2026 – 15 Nov 2026')).toBeInTheDocument()
+  })
+
   it('deletes an own event after confirmation', async () => {
     const fetchMock = vi.fn((url, options = {}) =>
       options.method === 'DELETE' ? Promise.resolve({ ok: true, status: 204 }) : jsonResponse(EVENTS)

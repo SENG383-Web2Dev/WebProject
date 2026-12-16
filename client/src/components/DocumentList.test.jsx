@@ -151,6 +151,16 @@ describe('DocumentList (M6)', () => {
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob)
   })
 
+  it('explains a blocked preview without downloading the file instead', async () => {
+    const fetchMock = vi.fn(() => jsonResponse(DOCUMENTS))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.spyOn(window, 'open').mockReturnValue(null)
+    render(<DocumentList childId={1} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'View school-report-nov.pdf' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/blocked the preview/)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('opens a document in a new tab to view it (FR-M6-04)', async () => {
     const blob = new Blob(['%PDF-1.7'], { type: 'application/pdf' })
     const fetchMock = vi.fn((url) =>

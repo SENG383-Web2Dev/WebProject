@@ -1,49 +1,61 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { UserRoundPlus, UsersRound } from 'lucide-react'
+import useParentChildren from './useParentChildren.js'
 import {
   SPECIALIST_TYPES,
   fetchChildSpecialistsRequest,
-  fetchParentChildrenRequest,
   linkSpecialistRequest,
   unlinkSpecialistRequest,
 } from '../api/client.js'
 
 function UnlinkConfirmDialog({ specialist, childName, unlinking, onCancel, onConfirm }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    dialog.showModal()
+    return () => dialog.close()
+  }, [specialist])
+
   if (!specialist) {
     return null
   }
 
   return (
-    <div className="modal-backdrop">
-      <div
-        className="modal-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="unlink-dialog-title"
-      >
-        <h2 id="unlink-dialog-title">Unlink {specialist.name}?</h2>
-        <p className="card-text">
-          This specialist will no longer have access to any of {childName}&apos;s records.
-        </p>
-        <div className="modal-actions">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={onCancel}
-            disabled={unlinking}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={onConfirm}
-            disabled={unlinking}
-          >
-            {unlinking ? 'Unlinking...' : 'Unlink'}
-          </button>
-        </div>
+    <dialog
+      ref={ref}
+      onCancel={event => {
+        event.preventDefault()
+        if (!unlinking) onCancel()
+      }}
+      className="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="unlink-dialog-title"
+    >
+      <h2 id="unlink-dialog-title">Unlink {specialist.name}?</h2>
+      <p className="card-text">
+        This specialist will no longer have access to any of {childName}&apos;s records.
+      </p>
+      <div className="modal-actions">
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={onCancel}
+          disabled={unlinking}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn-danger"
+          onClick={onConfirm}
+          disabled={unlinking}
+        >
+          {unlinking ? 'Unlinking...' : 'Unlink'}
+        </button>
       </div>
-    </div>
+    </dialog>
   )
 }
 
@@ -51,11 +63,7 @@ function UnlinkConfirmDialog({ specialist, childName, unlinking, onCancel, onCon
  * Parent screen for linking and unlinking specialists (FR-M2-01..04).
  */
 function ParentSpecialistsPage() {
-  const [children, setChildren] = useState([])
-  const [selectedChildId, setSelectedChildId] = useState(null)
-  const [loadingChildren, setLoadingChildren] = useState(true)
-  const [childrenError, setChildrenError] = useState('')
-
+  const { children, activeChild, selectedChildId, setSelectedChildId, loadingChildren, childrenError } = useParentChildren()
   const [specialists, setSpecialists] = useState([])
   const [loadingSpecialists, setLoadingSpecialists] = useState(false)
   const [listError, setListError] = useState('')
@@ -68,35 +76,6 @@ function ParentSpecialistsPage() {
 
   const [pendingUnlink, setPendingUnlink] = useState(null)
   const [unlinking, setUnlinking] = useState(false)
-
-  useEffect(() => {
-    let ignore = false
-
-    async function loadChildren() {
-      setLoadingChildren(true)
-      setChildrenError('')
-      try {
-        const data = await fetchParentChildrenRequest()
-        if (!ignore) {
-          setChildren(data)
-          setSelectedChildId(data[0]?.id ?? null)
-        }
-      } catch (error) {
-        if (!ignore) {
-          setChildrenError(error.message || 'Could not load children.')
-        }
-      } finally {
-        if (!ignore) {
-          setLoadingChildren(false)
-        }
-      }
-    }
-
-    loadChildren()
-    return () => {
-      ignore = true
-    }
-  }, [])
 
   useEffect(() => {
     if (!selectedChildId) {
@@ -130,10 +109,11 @@ function ParentSpecialistsPage() {
     }
   }, [selectedChildId])
 
-  const activeChild = children.find((child) => child.id === selectedChildId) || null
-
   function handleChildChange(event) {
     setSelectedChildId(Number(event.target.value))
+    setSpecialists([])
+    setEmail('')
+    setSpecialistType(SPECIALIST_TYPES[0])
     setFormError('')
     setSuccessMessage('')
     setListError('')
@@ -197,18 +177,14 @@ function ParentSpecialistsPage() {
 
   return (
     <section className="page-container">
-      <div className="page-header">
-        <div>
-          <h1>{activeChild ? `Specialists of ${activeChild.name}` : 'Linked Specialists'}</h1>
-          <p className="page-subtitle">
-            Manage specialists who have access to your child&apos;s records.
-          </p>
-        </div>
+      <div className="page-hero">
+        <h1>{activeChild ? `Specialists of ${activeChild.name}` : 'Linked Specialists'}</h1>
+        <p>Manage specialists who have access to your child&apos;s records.</p>
 
         {children.length > 1 && (
           <div className="child-switcher">
             <label htmlFor="child-select">Child</label>
-            <select id="child-select" value={selectedChildId ?? ''} onChange={handleChildChange}>
+            <select id="child-select" disabled={submitting || unlinking} value={selectedChildId ?? ''} onChange={handleChildChange}>
               {children.map((child) => (
                 <option key={child.id} value={child.id}>
                   {child.name}
@@ -225,7 +201,7 @@ function ParentSpecialistsPage() {
         </p>
       )}
 
-      {loadingChildren ? (
+      {childrenError ? null : loadingChildren ? (
         <div className="page-card">
           <p className="card-text">Loading children...</p>
         </div>
@@ -236,7 +212,7 @@ function ParentSpecialistsPage() {
       ) : (
         <>
           <div className="page-card">
-            <h2>Link a specialist</h2>
+            <h2><UserRoundPlus /> Link a specialist</h2>
             <form className="link-form" onSubmit={handleLinkSubmit} noValidate>
               <div className="link-form-row">
                 <div className="form-field">
@@ -267,12 +243,11 @@ function ParentSpecialistsPage() {
                   </select>
                 </div>
 
-                <button type="submit" className="btn-primary" disabled={submitting}>
+                <button type="submit" className="btn-primary" disabled={submitting || loadingSpecialists}>
                   {submitting ? 'Linking...' : 'Link'}
                 </button>
               </div>
 
-              <p className="field-hint">Types: {SPECIALIST_TYPES.join(', ')}</p>
 
               {formError && (
                 <p className="alert-error" role="alert">
@@ -289,7 +264,7 @@ function ParentSpecialistsPage() {
           </div>
 
           <div className="page-card">
-            <h2>Linked specialists</h2>
+            <h2><UsersRound /> Linked specialists</h2>
 
             {listError && (
               <p className="alert-error" role="alert">
@@ -319,7 +294,7 @@ function ParentSpecialistsPage() {
                       <tr key={specialist.specialistId}>
                         <td>{specialist.name}</td>
                         <td>{specialist.email}</td>
-                        <td>{specialist.specialistType}</td>
+                        <td><span className="role-pill">{specialist.specialistType}</span></td>
                         <td className="table-action-cell">
                           <button
                             type="button"

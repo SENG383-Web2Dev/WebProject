@@ -1,74 +1,47 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
+import { CalendarDays, FolderOpen, LayoutDashboard, LogOut, UsersRound } from 'lucide-react'
 import { useAuth } from '../auth/useAuth.js'
-
-const ROLE_LABELS = {
-  parent: 'Parent',
-  specialist: 'Specialist',
-  child: 'Child',
-}
+import BrandMark from './BrandMark.jsx'
 
 const ROLE_NAV_ITEMS = {
   parent: [
-    { to: '/parent', label: 'Dashboard', end: true },
-    { to: '/parent/specialists', label: 'Specialists', end: false },
-    { to: '/parent/documents', label: 'Documents', end: false },
+    { to: '/parent', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/parent/specialists', label: 'Specialists', icon: UsersRound },
+    { to: '/parent/documents', label: 'Documents', icon: FolderOpen },
   ],
-  specialist: [{ to: '/specialist', label: 'My children', end: true }],
-  child: [{ to: '/child', label: 'My week', end: true }],
+  specialist: [{ to: '/specialist', label: 'My children', icon: UsersRound }],
+  child: [{ to: '/child', label: 'My week', icon: CalendarDays }],
 }
 
-/**
- * Shared application shell displaying the top navigation bar for the user's role
- * and the Log out button (FR-M1-05, FR-M1-06).
- */
-function AppLayout() {
+export default function AppLayout() {
   const { user, logout } = useAuth()
-  const navigate = useNavigate()
-
-  const navItems = ROLE_NAV_ITEMS[user?.role] || []
-  const roleLabel = ROLE_LABELS[user?.role] || user?.role
-
-  async function handleLogout() {
-    await logout()
-    navigate('/login', { replace: true })
-  }
+  const role = user.role[0].toUpperCase() + user.role.slice(1)
+  const initials = user.name.split(/\s+/).slice(0, 2).map(part => part[0]).join('')
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="topbar-left">
-          <span className="brand-title">Child Development Platform</span>
+        <div className="topbar-content">
+          <BrandMark />
           <nav className="nav-links" aria-label="Main navigation">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  isActive ? 'nav-link nav-link-active' : 'nav-link'
-                }
-              >
-                {item.label}
+            {ROLE_NAV_ITEMS[user.role].map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} end className="nav-link">
+                <Icon size={18} /> {label}
               </NavLink>
             ))}
           </nav>
-        </div>
-
-        <div className="topbar-right">
-          <span className="user-badge">
-            {user?.name} ({roleLabel})
-          </span>
-          <button type="button" className="btn-secondary" onClick={handleLogout}>
-            Log out
-          </button>
+          <div className="account">
+            <span className="avatar" aria-hidden="true">{initials}</span>
+            <span className="account-name">{user.name} ({role})</span>
+            <button type="button" className="logout" onClick={logout} aria-label="Log out" title="Log out">
+              <LogOut size={18} /><span>Log out</span>
+            </button>
+          </div>
         </div>
       </header>
-
       <main className="main-content">
         <Outlet />
       </main>
     </div>
   )
 }
-
-export default AppLayout

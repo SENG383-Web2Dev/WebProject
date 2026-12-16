@@ -56,8 +56,8 @@ test.describe('Weekly statistics', () => {
     await expect(areaRow('Motor')).toContainText('0 of 1')
     await expect(areaRow('Motor')).toContainText('0%')
 
-    // The next week has no tasks (FR-M7-04)
-    await parentStats.getByRole('button', { name: 'Next' }).click()
+    // The next week has no tasks (FR-M7-04). The statistics follow the week chosen in the schedule.
+    await parentPage.locator('.weekly-schedule').getByRole('button', { name: 'Next' }).click()
     await expect(parentStats.locator('.week-range')).toHaveText('14 Dec 2026 – 20 Dec 2026')
     await expect(parentStats).toContainText('No tasks this week')
 

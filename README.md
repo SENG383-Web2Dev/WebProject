@@ -83,8 +83,9 @@ Once both servers are running:
 
 1. Open `http://localhost:5173` in your browser and log in with a seed account, for example `ayse.demir@example.com` / `password123`. You are taken to the home page of your role.
    - To try the task flow (Flow 1): log in as the specialist `mehmet.kaya@example.com` and assign a task to Deniz Demir, then log in as the child `deniz.demir@example.com` and mark it as done under "My Tasks". The parent and the specialist now see its status as Done.
-   - To see the weekly statistics (M7): log in as the parent or a linked specialist and open the "Weekly Statistics" card. The seed tasks are due in the week of 16 November 2026, so press "Previous" until that week is shown (25%, 1 of 4 tasks done); a week with no tasks due shows "No tasks this week".
-   - To try the AI summary (M8, Flow 3): start the server with `AI_MOCK=true` (copy `server/.env.example` to `server/.env`, which turns it on), log in as the parent, go to the week of 16 November 2026 in the "AI Summary" card and press "Get AI summary". The summary is labelled "AI-generated" and lists the tasks and the two seed observations it is based on as links. Mock mode returns a fixed text without calling Gemini; for real summaries set `AI_MOCK=false` and your own `GEMINI_API_KEY` in `server/.env`. Without either, the card shows "AI summary is not available right now".
+   - In development, the sample accounts on the login screen fill in the credentials for a synthetic user. Press **Log in** to authenticate. The server determines the role.
+   - For weekly statistics and AI summaries, log in as the parent or a linked specialist. Choose the week of 16 November 2026 in the schedule or the AI card. On a fresh seed, the shortcut on an empty week takes you straight there. The calendar, summary and statistics share the same week. One of the four seed tasks is done (25%).
+   - Press **Get AI summary** to review the four tasks and two observations as source links. Local demo mode uses fixed text and makes no external request. For live generation set `AI_MOCK=false` and supply `GEMINI_API_KEY` in `server/.env`, then restart the API. Keep this file out of Git. See [server configuration](server/README.md#ai-summary-gemini).
 2. You can also verify the backend API directly:
    - `GET http://localhost:5000/api/health` — Health check endpoint (`{ "status": "ok", ... }`), no token needed
    - `POST http://localhost:5000/api/auth/login` with `{ "email": "...", "password": "password123" }` — Returns a JWT
@@ -123,6 +124,10 @@ npm test
 - `npm run test:headed` shows the browser while the tests run.
 - The same tests run in GitHub Actions on every pull request (job "E2E (Playwright)"); when they fail, the HTML report is attached to the run as the `playwright-report` artifact.
 
+
+### 5. Local performance check (NFR-04)
+
+After installing the Playwright dependencies, run `npm --prefix e2e run test:performance -- --repeat-each=3` from the project root with ports 5000 and 4173 free. The check builds the client and starts a local preview with a separate seeded SQLite database (`server/data/performance.db`). Each page must load in under 2 seconds. See the [WEB-73 verification notes](docs/WEB-73.md).
 
 ## Workflow
 

@@ -31,6 +31,18 @@ afterEach(() => {
 })
 
 describe('LoginPage', () => {
+  it('prefills a demo account without logging in and allows revealing the password', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    renderLogin()
+    fireEvent.click(screen.getByRole('button', { name: /Mehmet/ }))
+    expect(screen.getByLabelText('Email')).toHaveValue('mehmet.kaya@example.com')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+    fireEvent.click(screen.getByRole('button', { name: 'Show characters' }))
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('renders email and password inputs with no role selector', () => {
     renderLogin()
 

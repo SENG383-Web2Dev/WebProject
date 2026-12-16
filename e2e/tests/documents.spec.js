@@ -23,7 +23,7 @@ test.describe('Documents', () => {
 
     await login(page, USERS.parent)
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Documents' }).click()
-    await expect(page.getByText('Documents of Deniz Demir')).toBeVisible()
+    await expect(page.getByText('Reports and files for Deniz Demir')).toBeVisible()
     await expect(section).toContainText('No documents uploaded yet.')
 
     // Error case: another file type is rejected before the upload (FR-M6-02)
